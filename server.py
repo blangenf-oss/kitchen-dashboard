@@ -8,6 +8,7 @@ Settings live in config.json next to this file.
 import datetime as dt
 import json
 import random
+import threading
 import time
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +17,8 @@ from urllib.parse import quote, unquote, urlparse
 
 import icalendar
 import recurring_ical_events
+
+import photo_sync
 
 HERE = Path(__file__).resolve().parent
 CONFIG = json.loads((HERE / "config.json").read_text())
@@ -113,7 +116,15 @@ class Handler(SimpleHTTPRequestHandler):
         pass  # keep the log quiet
 
 
+def photo_sync_loop():
+    hours = CONFIG.get("photo_sync_hours", 1)
+    while True:
+        photo_sync.sync_from_config()
+        time.sleep(hours * 3600)
+
+
 if __name__ == "__main__":
+    threading.Thread(target=photo_sync_loop, daemon=True).start()
     port = CONFIG.get("port", 8080)
     print(f"Dashboard running at http://localhost:{port}", flush=True)
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

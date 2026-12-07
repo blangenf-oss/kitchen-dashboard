@@ -46,9 +46,11 @@ Works on portrait (tall) or landscape (wide) screens. The layout switches by its
 
 ## Photos
 
-Put JPG or PNG files in `kitchen-dashboard/photos/`. Subfolders are fine. The slideshow reshuffles and picks up new photos on each pass.
+**From Google Photos (automatic):** make a shared album in Google Photos, copy its share link, and paste it into `config.json` as `google_album_link`. Every hour the Pi downloads new photos from the album (and removes ones you took out). To add a photo to the board, add it to that album.
 
-XXX Automatic sync from a Google Drive folder (rclone) to be added once Ben picks a photo source. XXX
+This uses the album's public share page, not an official Google tool, so Google could break it someday. If that happens, the photos already downloaded keep showing.
+
+**By hand:** you can also drop JPG or PNG files into `kitchen-dashboard/photos/`. Both kinds show together.
 
 ## Updating
 
