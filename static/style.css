@@ -1,0 +1,46 @@
+:root {
+  --bg: #111418;
+  --panel: #1a1f26;
+  --text: #eef1f5;
+  --muted: #8b95a3;
+  --line: #2a313b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: none; user-select: none; overflow: hidden; }
+main { display: flex; height: 100vh; }
+
+#side { width: 38%; min-width: 420px; padding: 2.2vh 2vw; display: flex;
+  flex-direction: column; gap: 1.6vh; background: var(--panel); }
+#clock { font-size: 11vh; font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+#date { font-size: 3.2vh; color: var(--muted); }
+
+#weather { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 1.4vh 0; }
+#now { display: flex; align-items: center; gap: 1vw; font-size: 2.6vh; }
+#now .big { font-size: 6vh; font-weight: 300; }
+#now .icon { font-size: 5.5vh; }
+#forecast { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 1.2vh; text-align: center; }
+#forecast .day { font-size: 2vh; color: var(--muted); }
+#forecast .icon { font-size: 3.6vh; margin: 0.3vh 0; }
+#forecast .temps { font-size: 2.1vh; }
+#forecast .lo { color: var(--muted); }
+#forecast .rain { font-size: 1.7vh; color: #6fb3ff; }
+
+#agenda { flex: 1; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; }
+#agenda::-webkit-scrollbar { display: none; }
+.dayhead { font-size: 2.2vh; font-weight: 600; color: var(--muted); text-transform: uppercase;
+  letter-spacing: 0.06em; margin: 1.6vh 0 0.6vh; }
+.dayhead:first-child { margin-top: 0; }
+.dayhead.today { color: var(--text); }
+.event { display: flex; gap: 0.8vw; align-items: baseline; padding: 0.7vh 0 0.7vh 0.8vw;
+  border-left: 0.5vh solid var(--c); margin-bottom: 0.5vh; font-size: 2.5vh; }
+.event .time { color: var(--muted); min-width: 5.5em; font-size: 2.1vh; }
+.empty { color: var(--muted); font-size: 2.2vh; }
+
+#photo { flex: 1; position: relative; background: #000; }
+#photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  opacity: 0; transition: opacity 1.5s ease; }
+#photo img.show { opacity: 1; }
+
+#night { position: fixed; inset: 0; background: #000; z-index: 10; }

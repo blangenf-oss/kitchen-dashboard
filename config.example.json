@@ -1,0 +1,24 @@
+{
+  "place_name": "XXX Your town XXX",
+  "latitude": 39.74,
+  "longitude": -104.99,
+  "units": "imperial",
+
+  "calendars": [
+    {
+      "name": "Family",
+      "color": "#4f8cff",
+      "url": "XXX Paste the Google Calendar 'Secret address in iCal format' here XXX"
+    }
+  ],
+  "calendar_days": 7,
+  "calendar_refresh_minutes": 10,
+
+  "photos_dir": "photos",
+  "photo_seconds": 20,
+
+  "night_start": "22:00",
+  "night_end": "06:00",
+
+  "port": 8080
+}

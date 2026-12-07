@@ -1,0 +1,58 @@
+# Kitchen Dashboard
+
+A free, home-made kitchen dashboard for a Raspberry Pi 5 with a touchscreen. It shows:
+
+- Clock and date
+- Current weather and a 5-day forecast (from Open-Meteo, free, no account)
+- The next 7 days from one or more Google Calendars
+- A photo slideshow from a folder on the Pi
+- A black screen overnight (tap it to peek for 2 minutes)
+
+## How it works
+
+- `server.py` is a small helper program. It reads your calendars and photos and serves the page.
+- `static/` holds the page itself (`index.html`, `style.css`, `app.js`).
+- `config.json` holds your settings. It is **not** saved to GitHub, because your calendar links are private.
+- `kiosk.sh` opens the browser full screen when the Pi starts.
+
+## First-time setup on the Pi
+
+1. **Flash a fresh SD card** with Raspberry Pi OS (64-bit, with desktop) using Raspberry Pi Imager. In Imager's settings, set your Wi-Fi, a username, and turn on SSH. Keep your DAKboard SD card as a backup.
+2. **Boot the Pi** with the new card, then open a Terminal on it (or SSH in from your computer).
+3. **Download the code:**
+   ```
+   git clone https://github.com/XXX-your-github-name-XXX/kitchen-dashboard.git
+   cd kitchen-dashboard
+   bash setup.sh
+   ```
+4. **Add your calendar links.** In Google Calendar on a computer: Settings → click the calendar on the left → "Integrate calendar" → copy **"Secret address in iCal format."** Paste it into `config.json`:
+   ```
+   nano config.json
+   ```
+   Add one block per calendar. Pick any color. Set `latitude`, `longitude`, and `place_name` for your weather. Save with Ctrl+O, Enter, Ctrl+X.
+5. **Add photos** to the `photos` folder (see below).
+6. **Reboot:** `sudo reboot`. The dashboard should fill the screen.
+
+> The secret iCal address lets anyone who has it read that calendar. Treat it like a password.
+
+## Photos
+
+Put JPG or PNG files in `kitchen-dashboard/photos/`. Subfolders are fine. The slideshow reshuffles and picks up new photos on each pass.
+
+XXX Automatic sync from a Google Drive folder (rclone) to be added once Ben picks a photo source. XXX
+
+## Updating
+
+When the code changes on GitHub, run this on the Pi:
+```
+cd ~/kitchen-dashboard && ./update.sh
+```
+
+## Fixing problems
+
+| Problem | Try |
+|---|---|
+| Screen shows a desktop, no dashboard | `systemctl status kitchen-dashboard` to see if the helper is running |
+| Calendar empty | Check the link in `config.json`; run `journalctl -u kitchen-dashboard -n 20` for errors |
+| Need to get out of full screen | Plug in a keyboard and press Alt+F4 (the browser comes back after 5 seconds) or Ctrl+Alt+T for a terminal |
+| Want DAKboard back | Power off and swap in the old SD card |

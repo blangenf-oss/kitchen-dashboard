@@ -1,0 +1,136 @@
+// Kitchen dashboard page. Runs in the browser on the Pi.
+let cfg = {};
+const $ = (id) => document.getElementById(id);
+
+// Open-Meteo weather codes -> [emoji, words]
+const WX = {
+  0: ["☀️", "Clear"], 1: ["🌤️", "Mostly clear"], 2: ["⛅", "Partly cloudy"], 3: ["☁️", "Cloudy"],
+  45: ["🌫️", "Fog"], 48: ["🌫️", "Freezing fog"],
+  51: ["🌦️", "Light drizzle"], 53: ["🌦️", "Drizzle"], 55: ["🌧️", "Heavy drizzle"],
+  56: ["🌧️", "Freezing drizzle"], 57: ["🌧️", "Freezing drizzle"],
+  61: ["🌦️", "Light rain"], 63: ["🌧️", "Rain"], 65: ["🌧️", "Heavy rain"],
+  66: ["🌧️", "Freezing rain"], 67: ["🌧️", "Freezing rain"],
+  71: ["🌨️", "Light snow"], 73: ["🌨️", "Snow"], 75: ["❄️", "Heavy snow"], 77: ["🌨️", "Snow grains"],
+  80: ["🌦️", "Showers"], 81: ["🌧️", "Showers"], 82: ["⛈️", "Heavy showers"],
+  85: ["🌨️", "Snow showers"], 86: ["❄️", "Snow showers"],
+  95: ["⛈️", "Thunderstorm"], 96: ["⛈️", "Thunderstorm, hail"], 99: ["⛈️", "Thunderstorm, hail"],
+};
+const wx = (code) => WX[code] || ["❔", ""];
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const localDay = (d) => d.toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
+
+async function getJSON(url) {
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error(url + " " + r.status);
+  return r.json();
+}
+
+// ---- Clock ----
+function tickClock() {
+  const now = new Date();
+  $("clock").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  $("date").textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+}
+
+// ---- Weather ----
+async function loadWeather() {
+  const imperial = (cfg.units || "imperial") === "imperial";
+  const url = "https://api.open-meteo.com/v1/forecast"
+    + `?latitude=${cfg.latitude}&longitude=${cfg.longitude}`
+    + "&current=temperature_2m,weather_code,apparent_temperature"
+    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+    + `&temperature_unit=${imperial ? "fahrenheit" : "celsius"}&timezone=auto&forecast_days=5`;
+  try {
+    const w = await getJSON(url);
+    const [icon, words] = wx(w.current.weather_code);
+    $("now").innerHTML = `<span class="icon">${icon}</span>
+      <span class="big">${Math.round(w.current.temperature_2m)}°</span>
+      <span>${words}<br><small style="color:var(--muted)">Feels ${Math.round(w.current.apparent_temperature)}°${cfg.place_name ? " · " + esc(cfg.place_name) : ""}</small></span>`;
+    $("forecast").innerHTML = w.daily.time.map((day, i) => {
+      const name = i === 0 ? "Today" : new Date(day + "T12:00").toLocaleDateString([], { weekday: "short" });
+      const rain = w.daily.precipitation_probability_max[i];
+      return `<div><div class="day">${name}</div>
+        <div class="icon">${wx(w.daily.weather_code[i])[0]}</div>
+        <div class="temps">${Math.round(w.daily.temperature_2m_max[i])}° <span class="lo">${Math.round(w.daily.temperature_2m_min[i])}°</span></div>
+        <div class="rain">${rain >= 20 ? rain + "%" : "&nbsp;"}</div></div>`;
+    }).join("");
+  } catch (e) {
+    console.log("weather failed", e);
+  }
+}
+
+// ---- Calendar ----
+async function loadEvents() {
+  let events;
+  try { events = await getJSON("/api/events"); } catch (e) { console.log(e); return; }
+  const today = localDay(new Date());
+  const tomorrow = localDay(new Date(Date.now() + 864e5));
+  const byDay = {};
+  for (const ev of events) {
+    // All-day events can span several days; show them on each day from today on.
+    if (ev.all_day) {
+      let d = new Date(ev.start + "T12:00");
+      const end = new Date(ev.end + "T12:00");
+      do {
+        const key = localDay(d);
+        if (key >= today) (byDay[key] ||= []).push(ev);
+        d = new Date(d.getTime() + 864e5);
+      } while (d < end);
+    } else {
+      const key = localDay(new Date(ev.start));
+      if (key >= today) (byDay[key] ||= []).push(ev);
+    }
+  }
+  const days = Object.keys(byDay).sort();
+  if (!days.length) { $("agenda").innerHTML = '<div class="empty">Nothing on the calendar this week.</div>'; return; }
+  $("agenda").innerHTML = days.map((key) => {
+    const label = key === today ? "Today" : key === tomorrow ? "Tomorrow"
+      : new Date(key + "T12:00").toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+    const items = byDay[key].map((ev) => {
+      const time = ev.all_day ? "All day"
+        : new Date(ev.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      return `<div class="event" style="--c:${esc(ev.color)}"><span class="time">${time}</span><span>${esc(ev.title)}</span></div>`;
+    }).join("");
+    return `<div class="dayhead${key === today ? " today" : ""}">${label}</div>${items}`;
+  }).join("");
+}
+
+// ---- Photos ----
+let photos = [], photoIndex = 0, front = "photoA";
+async function loadPhotos() {
+  try { photos = await getJSON("/api/photos"); } catch (e) { photos = []; }
+  photoIndex = 0;
+}
+function nextPhoto() {
+  if (!photos.length) return;
+  const back = front === "photoA" ? "photoB" : "photoA";
+  const img = $(back);
+  img.onload = () => { $(back).classList.add("show"); $(front).classList.remove("show"); front = back; };
+  img.src = "/photos/" + photos[photoIndex % photos.length];
+  photoIndex++;
+  if (photoIndex >= photos.length) loadPhotos(); // reshuffle and pick up new photos
+}
+
+// ---- Night mode: black screen overnight, tap to peek for 2 minutes ----
+let wakeUntil = 0;
+const minutes = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+function checkNight() {
+  if (!cfg.night_start || !cfg.night_end) return;
+  const now = new Date(), t = now.getHours() * 60 + now.getMinutes();
+  const s = minutes(cfg.night_start), e = minutes(cfg.night_end);
+  const isNight = s > e ? (t >= s || t < e) : (t >= s && t < e);
+  $("night").hidden = !(isNight && Date.now() > wakeUntil);
+}
+$("night").addEventListener("pointerdown", () => { wakeUntil = Date.now() + 120000; checkNight(); });
+
+// ---- Start ----
+(async function start() {
+  cfg = await getJSON("/api/config");
+  tickClock(); setInterval(tickClock, 1000);
+  loadWeather(); setInterval(loadWeather, 15 * 60000);
+  loadEvents(); setInterval(loadEvents, 5 * 60000);
+  await loadPhotos(); nextPhoto(); setInterval(nextPhoto, (cfg.photo_seconds || 20) * 1000);
+  checkNight(); setInterval(checkNight, 30000);
+  // Reload the whole page once a day at 3 AM to pick up any updates.
+  setInterval(() => { const n = new Date(); if (n.getHours() === 3 && n.getMinutes() === 0) location.reload(); }, 60000);
+})();

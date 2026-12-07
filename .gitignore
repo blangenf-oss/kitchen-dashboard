@@ -1,0 +1,5 @@
+config.json
+photos/*
+!photos/.keep
+venv/
+__pycache__/
