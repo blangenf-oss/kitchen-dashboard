@@ -19,9 +19,14 @@ A free, home-made kitchen dashboard for a Raspberry Pi 5 with a touchscreen. It 
 
 1. **Flash a fresh SD card** with Raspberry Pi OS (64-bit, with desktop) using Raspberry Pi Imager. In Imager's settings, set your Wi-Fi, a username, and turn on SSH. Keep your DAKboard SD card as a backup.
 2. **Boot the Pi** with the new card, then open a Terminal on it (or SSH in from your computer).
-3. **Download the code:**
+3. **Download the code.** The code is in a private GitHub repo, so the Pi has to sign in to GitHub once. In the Pi's Terminal:
    ```
-   git clone https://github.com/XXX-your-github-name-XXX/kitchen-dashboard.git
+   sudo apt install -y gh
+   gh auth login
+   ```
+   Answer the questions with: **GitHub.com**, **HTTPS**, **Yes**, **Login with a web browser**. It shows an 8-character code and opens a browser on the Pi; sign in to GitHub and type the code. Then:
+   ```
+   gh repo clone blangenf-oss/kitchen-dashboard
    cd kitchen-dashboard
    bash setup.sh
    ```
@@ -54,5 +59,5 @@ cd ~/kitchen-dashboard && ./update.sh
 |---|---|
 | Screen shows a desktop, no dashboard | `systemctl status kitchen-dashboard` to see if the helper is running |
 | Calendar empty | Check the link in `config.json`; run `journalctl -u kitchen-dashboard -n 20` for errors |
-| Need to get out of full screen | Plug in a keyboard and press Alt+F4 (the browser comes back after 5 seconds) or Ctrl+Alt+T for a terminal |
+| Need to work on the Pi | SSH in from your computer: `ssh XXX-username-XXX@XXX-pi-name-XXX.local` |
 | Want DAKboard back | Power off and swap in the old SD card |
