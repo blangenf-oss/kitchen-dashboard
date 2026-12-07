@@ -7,6 +7,9 @@ A free, home-made kitchen dashboard for a Raspberry Pi 5 with a touchscreen. It 
 - The next 7 days from one or more Google Calendars
 - A photo slideshow from a folder on the Pi
 - A black screen overnight (tap it to peek for 2 minutes)
+- Touch: swipe the calendar to scroll; pinch it (or tap A− / A+) to make the text bigger or smaller. It goes back to normal after 2 minutes untouched.
+
+Works on portrait (tall) or landscape (wide) screens. The layout switches by itself.
 
 ## How it works
 
@@ -36,7 +39,8 @@ A free, home-made kitchen dashboard for a Raspberry Pi 5 with a touchscreen. It 
    ```
    Add one block per calendar. Pick any color. Set `latitude`, `longitude`, and `place_name` for your weather. Save with Ctrl+O, Enter, Ctrl+X.
 5. **Add photos** to the `photos` folder (see below).
-6. **Reboot:** `sudo reboot`. The dashboard should fill the screen.
+6. **Turn the picture to portrait** (if it isn't already): click the Raspberry menu → Preferences → **Screen Configuration**. Right-click the screen → **Orientation** → pick the one that looks upright → **Apply**. If touches land in the wrong spot afterward, in the same window open **Touchscreen** and choose your monitor so touch follows the rotation.
+7. **Reboot:** `sudo reboot`. The dashboard should fill the screen.
 
 > The secret iCal address lets anyone who has it read that calendar. Treat it like a password.
 

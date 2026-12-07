@@ -129,6 +129,47 @@ function checkNight() {
 }
 $("night").addEventListener("pointerdown", () => { wakeUntil = Date.now() + 120000; checkNight(); });
 
+// ---- Calendar touch: scroll, pinch to zoom, A-/A+ buttons ----
+// Some touch screens report as a mouse, so drag-to-scroll is handled here too.
+const agenda = $("agenda");
+let zoom = 1, lastTouch = Date.now();
+const setZoom = (z) => { zoom = Math.min(2.5, Math.max(0.7, z)); agenda.style.setProperty("--zoom", zoom); };
+$("zoomIn").addEventListener("click", () => { setZoom(zoom + 0.2); lastTouch = Date.now(); });
+$("zoomOut").addEventListener("click", () => { setZoom(zoom - 0.2); lastTouch = Date.now(); });
+
+const pointers = new Map();
+let pinchStart = null, dragY = null;
+const gap = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+agenda.addEventListener("pointerdown", (e) => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  lastTouch = Date.now();
+  if (pointers.size === 2) { pinchStart = { d: gap(), z: zoom }; dragY = null; }
+  else if (e.pointerType === "mouse") { dragY = e.clientY; }
+});
+agenda.addEventListener("pointermove", (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  lastTouch = Date.now();
+  if (pinchStart && pointers.size === 2) setZoom(pinchStart.z * gap() / pinchStart.d);
+  else if (dragY !== null) { agenda.scrollTop -= e.clientY - dragY; dragY = e.clientY; }
+});
+const lift = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinchStart = null; if (!pointers.size) dragY = null; };
+["pointerup", "pointercancel", "pointerleave"].forEach((t) => agenda.addEventListener(t, lift));
+// Stop the browser from zooming the whole page; zoom only the calendar.
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+agenda.addEventListener("touchstart", (e) => {
+  if (e.touches.length === 2) {
+    const [a, b] = e.touches; pinchStart = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: zoom };
+  }
+}, { passive: true });
+agenda.addEventListener("touchmove", (e) => {
+  if (e.touches.length === 2 && pinchStart) {
+    const [a, b] = e.touches; setZoom(pinchStart.z * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinchStart.d);
+  }
+}, { passive: true });
+// After 2 minutes untouched, go back to normal size and scroll to today.
+setInterval(() => { if (Date.now() - lastTouch > 120000) { setZoom(1); agenda.scrollTo({ top: 0, behavior: "smooth" }); } }, 10000);
+
 // ---- Start ----
 (async function start() {
   cfg = await getJSON("/api/config");

@@ -31,15 +31,21 @@ main { display: flex; height: 100vh; }
 #forecast .lo { color: var(--muted); }
 #forecast .rain { font-size: 1.7vh; color: #6fb3ff; }
 
-#agenda { flex: 1; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; }
+#calwrap { flex: 1; position: relative; min-height: 0; }
+#agenda { --zoom: 1; position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none;
+  touch-action: pan-y; overscroll-behavior: contain; padding-bottom: 8vh; }
+#zoomctl { position: absolute; right: 0; bottom: 0; display: flex; gap: 0.8vmin; }
+#zoomctl button { font: inherit; font-size: 2.6vmin; width: 7vmin; height: 7vmin; border-radius: 50%;
+  border: 1px solid var(--line); background: #232a33cc; color: var(--text); }
+#zoomctl button:active { background: #3a4452; }
 #agenda::-webkit-scrollbar { display: none; }
-.dayhead { font-size: 2.2vh; font-weight: 600; color: var(--muted); text-transform: uppercase;
+.dayhead { font-size: calc(var(--zoom) * 2.2vh); font-weight: 600; color: var(--muted); text-transform: uppercase;
   letter-spacing: 0.06em; margin: 1.6vh 0 0.6vh; }
 .dayhead:first-child { margin-top: 0; }
 .dayhead.today { color: var(--text); }
 .event { display: flex; gap: 0.8vw; align-items: baseline; padding: 0.7vh 0 0.7vh 0.8vw;
-  border-left: 0.5vh solid var(--c); margin-bottom: 0.5vh; font-size: 2.5vh; }
-.event .time { color: var(--muted); min-width: 5.5em; font-size: 2.1vh; }
+  border-left: 0.5vh solid var(--c); margin-bottom: 0.5vh; font-size: calc(var(--zoom) * 2.5vh); }
+.event .time { color: var(--muted); min-width: 5.5em; font-size: 0.85em; }
 .empty { color: var(--muted); font-size: 2.2vh; }
 
 #photo { flex: 1; position: relative; background: #000; }
@@ -48,3 +54,26 @@ main { display: flex; height: 100vh; }
 #photo img.show { opacity: 1; }
 
 #night { position: fixed; inset: 0; background: #000; z-index: 10; }
+
+/* ---- Portrait screens (taller than wide): stack everything in one column ---- */
+@media (orientation: portrait) {
+  main { flex-direction: column; }
+  #side { width: 100%; min-width: 0; flex: 1; min-height: 0; padding: 2.5vw 4vw; gap: 1.5vw; }
+  #clock { font-size: 15vw; }
+  .oclock .t { font-size: 6vw; }
+  .oclock .l { font-size: 2.6vw; }
+  #date { font-size: 4.2vw; }
+  #weather { padding: 2vw 0; }
+  #now { font-size: 3.6vw; gap: 2vw; }
+  #now .big { font-size: 9vw; }
+  #now .icon { font-size: 8vw; }
+  #forecast { margin-top: 1.5vw; }
+  #forecast .day { font-size: 2.8vw; }
+  #forecast .icon { font-size: 5vw; }
+  #forecast .temps { font-size: 3vw; }
+  #forecast .rain { font-size: 2.4vw; }
+  .dayhead { font-size: calc(var(--zoom) * 3vw); margin: 2.2vw 0 0.8vw; }
+  .event { font-size: calc(var(--zoom) * 3.6vw); padding: 1vw 0 1vw 1.5vw; border-left-width: 0.8vw; gap: 2vw; }
+  .empty { font-size: 3.2vw; }
+  #photo { flex: none; height: 32vh; }
+}
