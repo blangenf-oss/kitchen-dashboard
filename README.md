@@ -2,7 +2,7 @@
 
 A free, home-made kitchen dashboard for a Raspberry Pi 5 with a touchscreen. It shows:
 
-- Clock and date
+- Clock and date (US Mountain Time), plus a second clock for Barnsley, UK
 - Current weather and a 5-day forecast (from Open-Meteo, free, no account)
 - The next 7 days from one or more Google Calendars
 - A photo slideshow from a folder on the Pi

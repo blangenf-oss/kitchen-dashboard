@@ -1,8 +1,12 @@
 {
-  "place_name": "XXX Your town XXX",
-  "latitude": 39.74,
-  "longitude": -104.99,
+  "place_name": "Aurora",
+  "latitude": 39.66,
+  "longitude": -104.73,
   "units": "imperial",
+
+  "clocks": [
+    { "label": "Barnsley, UK", "timezone": "Europe/London" }
+  ],
 
   "calendars": [
     {

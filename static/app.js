@@ -30,6 +30,12 @@ function tickClock() {
   const now = new Date();
   $("clock").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   $("date").textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  $("otherclocks").innerHTML = (cfg.clocks || []).map((c) => {
+    const t = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: c.timezone });
+    const day = now.toLocaleDateString([], { weekday: "short", timeZone: c.timezone });
+    const sameDay = day === now.toLocaleDateString([], { weekday: "short" });
+    return `<div class="oclock"><div class="t">${t}</div><div class="l">${esc(c.label)}${sameDay ? "" : " · " + day}</div></div>`;
+  }).join("");
 }
 
 // ---- Weather ----

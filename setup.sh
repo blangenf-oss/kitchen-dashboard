@@ -42,6 +42,9 @@ mkdir -p ~/.config/labwc
 touch ~/.config/labwc/autostart
 grep -q kiosk.sh ~/.config/labwc/autostart || echo "$DIR/kiosk.sh &" >> ~/.config/labwc/autostart
 
+echo "==> Setting the time zone to US Mountain Time"
+sudo timedatectl set-timezone America/Denver
+
 echo "==> Keeping the screen from blanking"
 sudo raspi-config nonint do_blanking 1 || true
 
