@@ -30,6 +30,41 @@ _cache = {"time": 0, "events": []}
 _todo = Todoist(CONFIG["todoist_token"]) if str(CONFIG.get("todoist_token", "")).strip() and "XXX" not in CONFIG.get("todoist_token", "") else None
 
 
+# ---- Kids' daily checklists: kept on the Pi, reset at midnight ----
+STATE_DIR = HERE / "state"
+KIDS_FILE = STATE_DIR / "kids.json"
+_kids_lock = threading.Lock()
+
+
+def _kids_state():
+    today = dt.date.today().isoformat()
+    try:
+        state = json.loads(KIDS_FILE.read_text())
+    except Exception:
+        state = {}
+    if state.get("date") != today:  # new day: everything starts unchecked
+        state = {"date": today, "done": {}}
+    return state
+
+
+def get_kids():
+    with _kids_lock:
+        state = _kids_state()
+    return [{"name": k["name"],
+             "tasks": [{"text": t, "done": t in state["done"].get(k["name"], [])} for t in k.get("tasks", [])]}
+            for k in CONFIG.get("kids", [])]
+
+
+def toggle_kid_task(name, task):
+    with _kids_lock:
+        state = _kids_state()
+        done = set(state["done"].get(name, []))
+        done ^= {task}
+        state["done"][name] = sorted(done)
+        STATE_DIR.mkdir(exist_ok=True)
+        KIDS_FILE.write_text(json.dumps(state))
+
+
 def get_lists():
     out = []
     for lst in CONFIG.get("lists", []):
@@ -119,6 +154,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({k: CONFIG.get(k) for k in keys})
         if path == "/api/events":
             return self.send_json(get_events())
+        if path == "/api/kids":
+            return self.send_json(get_kids())
         if path == "/api/lists":
             return self.send_json(get_lists())
         if path == "/api/photos":
@@ -138,6 +175,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path == "/api/kids/toggle":
+            length = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(length) or b"{}")
+            toggle_kid_task(str(body.get("kid", "")), str(body.get("task", "")))
+            return self.send_json({"ok": True})
         if path in ("/api/lists/close", "/api/lists/reopen") and _todo:
             length = int(self.headers.get("Content-Length", 0))
             task_id = str(json.loads(self.rfile.read(length) or b"{}").get("id", ""))

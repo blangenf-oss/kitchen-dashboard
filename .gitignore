@@ -3,3 +3,4 @@ photos/*
 !photos/.keep
 venv/
 __pycache__/
+state/

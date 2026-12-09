@@ -7,7 +7,7 @@ APP=/home/$U/kitchen-dashboard
 [ -d "$CARD" ] || exit 0
 mkdir -p "$APP"
 OLDREQ=$(cat "$APP/requirements.txt" 2>/dev/null)
-rsync -a --delete --exclude venv/ --exclude photos/ --exclude __pycache__/ "$CARD/" "$APP/"
+rsync -a --delete --exclude venv/ --exclude photos/ --exclude state/ --exclude __pycache__/ "$CARD/" "$APP/"
 mkdir -p "$APP/photos"
 chown -R $U:$U "$APP"
 if [ ! -x "$APP/venv/bin/python" ] || [ "$OLDREQ" != "$(cat "$APP/requirements.txt")" ]; then

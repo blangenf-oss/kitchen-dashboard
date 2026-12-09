@@ -61,6 +61,11 @@ main { display: flex; height: 100%; }
 .item.done { color: var(--muted); text-decoration: line-through; }
 .item.done .box { background: #3fb67b; border-color: #3fb67b; color: #fff; }
 .item.done .box::after { content: "✓"; }
+.kidscol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(1.4 * var(--vmin)); }
+.kidscol .list { flex: 1; min-height: 0; padding-top: calc(0.9 * var(--vmin)); padding-bottom: calc(0.6 * var(--vmin)); }
+.kidscol .list h2 { margin-bottom: calc(0.3 * var(--vmin)); }
+.kidscol .item { padding: calc(0.75 * var(--vmin)) 0; }
+.kidscol .item:last-child { border-bottom: none; }
 .list .note { color: var(--muted); font-size: calc(2.2 * var(--vmin)); }
 #photo { flex: 1; position: relative; background: #000; }
 #photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;

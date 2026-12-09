@@ -221,9 +221,9 @@ setInterval(() => { if (Date.now() - lastTouch > 120000) { setZoom(1); agenda.sc
 // ---- Todoist checklists (menu, kids) ----
 // Tap an item to check it off in Todoist; tap again within a few minutes to undo.
 const recentlyDone = new Map(); // task id -> {text, indent, at}
-let listsData = [];
+let listsData = [], kidsData = [];
 async function loadLists() {
-  try { listsData = await getJSON("/api/lists"); } catch (e) { return; }
+  try { [listsData, kidsData] = await Promise.all([getJSON("/api/lists"), getJSON("/api/kids")]); } catch (e) { return; }
   renderLists();
 }
 function renderLists() {
@@ -239,10 +239,24 @@ function renderLists() {
       : rows.length ? rows.map((t) => `<div class="item${t.indent ? " sub" : ""}${t.done ? " done" : ""}" data-id="${esc(t.id)}" data-list="${i}"><span class="box"></span><span>${esc(t.text)}</span></div>`).join("")
       : '<div class="note">All done!</div>';
     return `<div class="list"><h2>${esc(lst.title)}</h2><div class="scroller">${body}</div></div>`;
-  }).join("");
+  }).join("") + (kidsData.length ? `<div class="kidscol">${kidsData.map((k) => {
+    const all = k.tasks.length && k.tasks.every((t) => t.done);
+    const rows = k.tasks.map((t) => `<div class="item${t.done ? " done" : ""}" data-kid="${esc(k.name)}" data-task="${esc(t.text)}"><span class="box"></span><span>${esc(t.text)}</span></div>`).join("");
+    return `<div class="list kid"><h2>${esc(k.name)}${all ? " ⭐" : ""}</h2><div class="scroller">${rows}</div></div>`;
+  }).join("")}</div>` : "");
   box.querySelectorAll(".scroller").forEach((el, i) => { el.scrollTop = keep[i] || 0; dragScroll(el); });
 }
 async function toggleItem(el) {
+  if (el.dataset.kid) {  // kids' daily list, kept on the Pi
+    el.classList.toggle("done");
+    try {
+      await fetch("/api/kids/toggle", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kid: el.dataset.kid, task: el.dataset.task }) });
+      kidsData = await getJSON("/api/kids");
+    } catch (e) { el.classList.toggle("done"); }
+    renderLists();
+    return;
+  }
   const id = el.dataset.id, list = Number(el.dataset.list);
   const wasDone = el.classList.contains("done");
   el.classList.toggle("done");
@@ -289,7 +303,7 @@ function dragScroll(el) {
   loadWeather(); setInterval(loadWeather, 15 * 60000);
   loadEvents(); setInterval(loadEvents, 5 * 60000);
   await loadPhotos(); nextPhoto(); setInterval(nextPhoto, (cfg.photo_seconds || 20) * 1000);
-  loadLists(); setInterval(loadLists, 60000);
+  loadLists(); setInterval(loadLists, 30000);
   checkNight(); setInterval(checkNight, 30000);
   // Reload the whole page once a day at 3 AM to pick up any updates.
   setInterval(() => { const n = new Date(); if (n.getHours() === 3 && n.getMinutes() === 0) location.reload(); }, 60000);

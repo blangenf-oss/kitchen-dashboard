@@ -23,8 +23,12 @@
   "photo_sync_hours": 1,
   "todoist_token": "XXX Paste your Todoist API token here XXX",
   "lists": [
-    { "title": "This week's menu", "project": "Menu" },
-    { "title": "Kids", "project": "Kids" }
+    { "title": "This week's menu", "project": "Menu" }
+  ],
+
+  "kids": [
+    { "name": "Lizzie", "tasks": ["Chore", "Enrichment", "Homework"] },
+    { "name": "Chloe", "tasks": ["Chore", "Enrichment", "Homework"] }
   ],
 
   "photos_dir": "photos",
