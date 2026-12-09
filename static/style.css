@@ -49,8 +49,13 @@ main { display: flex; height: 100%; }
 .event .time { color: var(--muted); min-width: 5.5em; font-size: 0.85em; }
 .empty { color: var(--muted); font-size: calc(2.2 * var(--vh)); }
 
-#lists { display: flex; gap: calc(2 * var(--vmin)); height: 30%; min-height: 0; border-top: 2px solid #4a5563; padding-top: calc(1.8 * var(--vmin)); margin-top: calc(0.6 * var(--vmin)); }
-#lists:empty { display: none; }
+#midrow { flex: 1; min-height: 0; display: flex; gap: calc(2 * var(--vmin)); }
+#midrow #calwrap { flex: 1; min-width: 0; }
+#menulists { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(1.4 * var(--vmin)); }
+#menulists:empty { display: none; }
+#menulists .list { flex: 1; min-height: 0; }
+#kidsrow { flex: none; display: flex; gap: calc(2 * var(--vmin)); }
+#kidsrow:empty { display: none; }
 .list { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #20262e; border: 2px solid #4a5563; border-radius: calc(1.2 * var(--vmin)); padding: calc(1.2 * var(--vmin)) calc(1.6 * var(--vmin)); }
 .list h2 { font-size: calc(2.4 * var(--vmin)); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: calc(0.8 * var(--vmin)); }
 .list .scroller { flex: 1; overflow-y: auto; scrollbar-width: none; touch-action: none; min-height: 0; }
@@ -61,11 +66,10 @@ main { display: flex; height: 100%; }
 .item.done { color: var(--muted); text-decoration: line-through; }
 .item.done .box { background: #3fb67b; border-color: #3fb67b; color: #fff; }
 .item.done .box::after { content: "✓"; }
-.kidscol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(1.4 * var(--vmin)); }
-.kidscol .list { flex: 1; min-height: 0; padding-top: calc(0.9 * var(--vmin)); padding-bottom: calc(0.6 * var(--vmin)); }
-.kidscol .list h2 { margin-bottom: calc(0.3 * var(--vmin)); }
-.kidscol .item { padding: calc(0.75 * var(--vmin)) 0; }
-.kidscol .item:last-child { border-bottom: none; }
+#kidsrow .list { flex: 1; min-width: 0; padding-top: calc(0.9 * var(--vmin)); padding-bottom: calc(0.6 * var(--vmin)); }
+#kidsrow .list h2 { margin-bottom: calc(0.3 * var(--vmin)); }
+#kidsrow .item { padding: calc(0.75 * var(--vmin)) 0; }
+#kidsrow .item:last-child { border-bottom: none; }
 .list .note { color: var(--muted); font-size: calc(2.2 * var(--vmin)); }
 #photo { flex: 1; position: relative; background: #000; }
 #photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
@@ -95,5 +99,9 @@ body.portrait #forecast .rain { font-size: calc(2.4 * var(--vw)); }
 body.portrait .dayhead { font-size: calc(var(--zoom) * (3 * var(--vw))); margin: calc(2.2 * var(--vw)) 0 calc(0.8 * var(--vw)); }
 body.portrait .event { font-size: calc(var(--zoom) * (3.6 * var(--vw))); padding: calc(1 * var(--vw)) 0 calc(1 * var(--vw)) calc(1.5 * var(--vw)); border-left-width: calc(0.8 * var(--vw)); gap: calc(2 * var(--vw)); }
 body.portrait .empty { font-size: calc(3.2 * var(--vw)); }
-body.portrait #photo { flex: none; height: calc(20 * var(--vh)); }
-body.portrait #lists { height: calc(27 * var(--vh)); flex: none; }
+body.portrait #photo { flex: none; height: calc(34 * var(--vh)); }
+
+body.portrait #midrow .event { flex-direction: column; align-items: flex-start; gap: 0; padding-top: calc(0.6 * var(--vw)); padding-bottom: calc(0.6 * var(--vw)); }
+body.portrait #midrow .event .time { min-width: 0; }
+body.portrait #menulists .item { padding: calc(0.8 * var(--vmin)) 0; font-size: calc(2.7 * var(--vmin)); }
+body.portrait #zoomctl button { width: calc(5.5 * var(--vmin)); height: calc(5.5 * var(--vmin)); font-size: calc(2.1 * var(--vmin)); opacity: 0.75; }

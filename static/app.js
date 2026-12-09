@@ -229,9 +229,8 @@ async function loadLists() {
 function renderLists() {
   const now = Date.now();
   for (const [id, d] of recentlyDone) if (now - d.at > 5 * 60000) recentlyDone.delete(id);
-  const box = $("lists");
-  const keep = [...box.querySelectorAll(".scroller")].map((el) => el.scrollTop);
-  box.innerHTML = listsData.map((lst, i) => {
+  const keep = [...document.querySelectorAll("#menulists .scroller, #kidsrow .scroller")].map((el) => el.scrollTop);
+  $("menulists").innerHTML = listsData.map((lst, i) => {
     const ids = new Set(lst.items.map((t) => t.id));
     const rows = lst.items.map((t) => ({ ...t, done: recentlyDone.has(t.id) }));
     for (const [id, d] of recentlyDone) if (d.list === i && !ids.has(id)) rows.push({ id, text: d.text, indent: d.indent, done: true });
@@ -239,12 +238,13 @@ function renderLists() {
       : rows.length ? rows.map((t) => `<div class="item${t.indent ? " sub" : ""}${t.done ? " done" : ""}" data-id="${esc(t.id)}" data-list="${i}"><span class="box"></span><span>${esc(t.text)}</span></div>`).join("")
       : '<div class="note">All done!</div>';
     return `<div class="list"><h2>${esc(lst.title)}</h2><div class="scroller">${body}</div></div>`;
-  }).join("") + (kidsData.length ? `<div class="kidscol">${kidsData.map((k) => {
+  }).join("");
+  $("kidsrow").innerHTML = kidsData.map((k) => {
     const all = k.tasks.length && k.tasks.every((t) => t.done);
     const rows = k.tasks.map((t) => `<div class="item${t.done ? " done" : ""}" data-kid="${esc(k.name)}" data-task="${esc(t.text)}"><span class="box"></span><span>${esc(t.text)}</span></div>`).join("");
     return `<div class="list kid"><h2>${esc(k.name)}${all ? " ⭐" : ""}</h2><div class="scroller">${rows}</div></div>`;
-  }).join("")}</div>` : "");
-  box.querySelectorAll(".scroller").forEach((el, i) => { el.scrollTop = keep[i] || 0; dragScroll(el); });
+  }).join("");
+  document.querySelectorAll("#menulists .scroller, #kidsrow .scroller").forEach((el, i) => { el.scrollTop = keep[i] || 0; dragScroll(el); });
 }
 async function toggleItem(el) {
   if (el.dataset.kid) {  // kids' daily list, kept on the Pi
