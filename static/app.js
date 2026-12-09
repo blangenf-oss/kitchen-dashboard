@@ -298,6 +298,11 @@ function dragScroll(el) {
 // ---- Start ----
 (async function start() {
   cfg = await getJSON("/api/config");
+  if (cfg.problem) {
+    const b = document.createElement("div");
+    b.id = "problem"; b.textContent = "⚠ " + cfg.problem;
+    $("root").appendChild(b);
+  }
   initRotation();
   tickClock(); setInterval(tickClock, 1000);
   loadWeather(); setInterval(loadWeather, 15 * 60000);

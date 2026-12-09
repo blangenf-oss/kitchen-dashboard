@@ -17,6 +17,7 @@ import urllib.request
 from pathlib import Path
 
 import icloud_sync
+import settings
 
 HERE = Path(__file__).resolve().parent
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"}
@@ -75,7 +76,7 @@ def sync(album_url, dest):
 
 
 def sync_from_config():
-    cfg = json.loads((HERE / "config.json").read_text())
+    cfg, _ = settings.load_config()
     link = cfg.get("album_link") or cfg.get("google_album_link", "")
     if not link.startswith("http"):
         return

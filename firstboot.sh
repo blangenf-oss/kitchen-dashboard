@@ -41,10 +41,7 @@ UNIT
 systemctl daemon-reload
 systemctl enable kitchen-dashboard
 
-echo "--> Opening the dashboard full screen after login"
-install -d -o $U -g $U "$HOME_DIR/.config/labwc"
-echo "bash $APP/kiosk.sh &" > "$HOME_DIR/.config/labwc/autostart"
-chown $U:$U "$HOME_DIR/.config/labwc/autostart"
+echo "--> (card-sync.sh also sets up opening the dashboard at login)"
 
 echo "--> Logging in automatically, no setup wizard, no screen blanking"
 raspi-config nonint do_boot_behaviour B4 || true

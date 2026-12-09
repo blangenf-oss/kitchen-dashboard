@@ -108,3 +108,4 @@ body.portrait #midrow .event .time { min-width: 0; }
 body.portrait #menulists .item { padding: calc(0.8 * var(--vmin)) 0; font-size: calc(2.7 * var(--vmin)); }
 body.portrait #zoomctl button { width: calc(5.5 * var(--vmin)); height: calc(5.5 * var(--vmin)); font-size: calc(2.1 * var(--vmin)); opacity: 0.75; }
 body.portrait .dayhead:first-child { margin-top: 0; }
+#problem { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; background: #b3261e; color: #fff; padding: calc(1.5 * var(--vmin)); font-size: calc(2.4 * var(--vmin)); }

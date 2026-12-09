@@ -19,10 +19,13 @@ import icalendar
 import recurring_ical_events
 
 import photo_sync
+import settings
 from todoist import Todoist
 
 HERE = Path(__file__).resolve().parent
-CONFIG = json.loads((HERE / "config.json").read_text())
+CONFIG, CONFIG_PROBLEM = settings.load_config()
+if CONFIG_PROBLEM:
+    print(CONFIG_PROBLEM, flush=True)
 PHOTO_DIR = (HERE / CONFIG.get("photos_dir", "photos")).resolve()
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 
@@ -151,7 +154,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/config":
             keys = ("latitude", "longitude", "units", "place_name",
                     "photo_seconds", "night_start", "night_end", "clocks", "rotate")
-            return self.send_json({k: CONFIG.get(k) for k in keys})
+            return self.send_json({**{k: CONFIG.get(k) for k in keys}, "problem": CONFIG_PROBLEM})
         if path == "/api/events":
             return self.send_json(get_events())
         if path == "/api/kids":
