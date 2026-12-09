@@ -19,6 +19,7 @@ import icalendar
 import recurring_ical_events
 
 import photo_sync
+from todoist import Todoist
 
 HERE = Path(__file__).resolve().parent
 CONFIG = json.loads((HERE / "config.json").read_text())
@@ -26,6 +27,27 @@ PHOTO_DIR = (HERE / CONFIG.get("photos_dir", "photos")).resolve()
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 
 _cache = {"time": 0, "events": []}
+_todo = Todoist(CONFIG["todoist_token"]) if str(CONFIG.get("todoist_token", "")).strip() and "XXX" not in CONFIG.get("todoist_token", "") else None
+
+
+def get_lists():
+    out = []
+    for lst in CONFIG.get("lists", []):
+        entry = {"title": lst.get("title", lst.get("project", "")), "items": [], "error": None}
+        if not _todo:
+            entry["error"] = "Add your Todoist token to config.json"
+        else:
+            try:
+                items = _todo.items(lst.get("project", ""))
+                if items is None:
+                    entry["error"] = f"No Todoist project named \"{lst.get('project')}\""
+                else:
+                    entry["items"] = items
+            except Exception as exc:
+                print(f"Todoist list '{lst.get('project')}' failed: {exc}", flush=True)
+                entry["error"] = "Can't reach Todoist right now"
+        out.append(entry)
+    return out
 
 
 def fetch_events():
@@ -97,6 +119,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({k: CONFIG.get(k) for k in keys})
         if path == "/api/events":
             return self.send_json(get_events())
+        if path == "/api/lists":
+            return self.send_json(get_lists())
         if path == "/api/photos":
             return self.send_json(list_photos())
         if path.startswith("/photos/"):
@@ -111,6 +135,19 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             return self.send_error(404)
         return super().do_GET()
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        if path in ("/api/lists/close", "/api/lists/reopen") and _todo:
+            length = int(self.headers.get("Content-Length", 0))
+            task_id = str(json.loads(self.rfile.read(length) or b"{}").get("id", ""))
+            try:
+                (_todo.close if path.endswith("close") else _todo.reopen)(task_id)
+                return self.send_json({"ok": True})
+            except Exception as exc:
+                print(f"Todoist update failed: {exc}", flush=True)
+                return self.send_json({"ok": False})
+        return self.send_error(404)
 
     def log_message(self, *args):
         pass  # keep the log quiet

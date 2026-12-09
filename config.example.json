@@ -21,6 +21,12 @@
 
   "album_link": "XXX Paste the shared album link here: iCloud (https://photos.icloud.com/shared/album/...) or Google Photos XXX",
   "photo_sync_hours": 1,
+  "todoist_token": "XXX Paste your Todoist API token here XXX",
+  "lists": [
+    { "title": "This week's menu", "project": "Menu" },
+    { "title": "Kids", "project": "Kids" }
+  ],
+
   "photos_dir": "photos",
   "photo_seconds": 20,
 

@@ -7,6 +7,7 @@ A free, home-made kitchen dashboard for a Raspberry Pi 5 with a touchscreen. It 
 - The next 7 days from one or more Google Calendars
 - A photo slideshow from a folder on the Pi
 - A black screen overnight (tap it to peek for 2 minutes)
+- Two tap-to-check lists from Todoist (e.g. this week's menu and the kids' tasks). Tapping an item completes it in Todoist; tap again within 5 minutes to undo.
 - Touch: swipe the calendar to scroll; pinch it (or tap A− / A+) to make the text bigger or smaller. It goes back to normal after 2 minutes untouched.
 
 Works on portrait (tall) or landscape (wide) screens. The layout switches by itself.
@@ -42,6 +43,14 @@ If the picture is sideways or upside down, **tap the top-left corner 3 times qui
 If it doesn't come up, put the card back in your computer and open `kitchen-setup-log.txt` on bootfs. It shows what went wrong.
 
 The Pi's login is user `kitchen`, password `kitchen` (only usable with a keyboard; remote login is off).
+
+## Todoist lists
+
+1. In Todoist, make one project per list, named to match `config.json` (`Menu` and `Kids` by default).
+2. Get your API token: Todoist → **Settings** → **Integrations** → **Developer** → copy **API token**.
+3. Paste it into `config.json` as `todoist_token`.
+
+Add items in the Todoist app on your phone; the board refreshes every minute. Repeating tasks (like "Feed the dog, every day") come back on their own after being checked.
 
 ## Changing settings or updating
 

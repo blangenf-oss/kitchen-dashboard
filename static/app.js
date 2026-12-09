@@ -218,6 +218,69 @@ document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.prev
 // After 2 minutes untouched, go back to normal size and scroll to today.
 setInterval(() => { if (Date.now() - lastTouch > 120000) { setZoom(1); agenda.scrollTo({ top: 0, behavior: "smooth" }); } }, 10000);
 
+// ---- Todoist checklists (menu, kids) ----
+// Tap an item to check it off in Todoist; tap again within a few minutes to undo.
+const recentlyDone = new Map(); // task id -> {text, indent, at}
+let listsData = [];
+async function loadLists() {
+  try { listsData = await getJSON("/api/lists"); } catch (e) { return; }
+  renderLists();
+}
+function renderLists() {
+  const now = Date.now();
+  for (const [id, d] of recentlyDone) if (now - d.at > 5 * 60000) recentlyDone.delete(id);
+  const box = $("lists");
+  const keep = [...box.querySelectorAll(".scroller")].map((el) => el.scrollTop);
+  box.innerHTML = listsData.map((lst, i) => {
+    const ids = new Set(lst.items.map((t) => t.id));
+    const rows = lst.items.map((t) => ({ ...t, done: recentlyDone.has(t.id) }));
+    for (const [id, d] of recentlyDone) if (d.list === i && !ids.has(id)) rows.push({ id, text: d.text, indent: d.indent, done: true });
+    const body = lst.error ? `<div class="note">${esc(lst.error)}</div>`
+      : rows.length ? rows.map((t) => `<div class="item${t.indent ? " sub" : ""}${t.done ? " done" : ""}" data-id="${esc(t.id)}" data-list="${i}"><span class="box"></span><span>${esc(t.text)}</span></div>`).join("")
+      : '<div class="note">All done!</div>';
+    return `<div class="list"><h2>${esc(lst.title)}</h2><div class="scroller">${body}</div></div>`;
+  }).join("");
+  box.querySelectorAll(".scroller").forEach((el, i) => { el.scrollTop = keep[i] || 0; dragScroll(el); });
+}
+async function toggleItem(el) {
+  const id = el.dataset.id, list = Number(el.dataset.list);
+  const wasDone = el.classList.contains("done");
+  el.classList.toggle("done");
+  if (wasDone) recentlyDone.delete(id);
+  else recentlyDone.set(id, { text: el.textContent, indent: el.classList.contains("sub") ? 1 : 0, list, at: Date.now() });
+  try {
+    const r = await fetch(wasDone ? "/api/lists/reopen" : "/api/lists/close",
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    if (!(await r.json()).ok) throw new Error("not saved");
+  } catch (e) {
+    el.classList.toggle("done"); // put it back if Todoist didn't take it
+    if (wasDone) recentlyDone.set(id, { text: el.textContent, list, at: Date.now() }); else recentlyDone.delete(id);
+  }
+}
+// Drag to scroll a list; a short tap (no drag) toggles the item under the finger.
+function dragScroll(el) {
+  let start = null, last = null, moved = 0;
+  el.addEventListener("pointerdown", (e) => {
+    el.setPointerCapture?.(e.pointerId);
+    start = last = { x: e.clientX, y: e.clientY }; moved = 0;
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!last) return;
+    const [, dy] = toPage(e.clientX - last.x, e.clientY - last.y);
+    el.scrollTop -= dy; moved += Math.abs(dy);
+    last = { x: e.clientX, y: e.clientY };
+  });
+  const up = (e) => {
+    if (start && moved < 12 && e.type === "pointerup") {
+      const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest(".item");
+      if (hit && el.contains(hit)) toggleItem(hit);
+    }
+    start = last = null;
+  };
+  el.addEventListener("pointerup", up);
+  el.addEventListener("pointercancel", up);
+}
+
 // ---- Start ----
 (async function start() {
   cfg = await getJSON("/api/config");
@@ -226,6 +289,7 @@ setInterval(() => { if (Date.now() - lastTouch > 120000) { setZoom(1); agenda.sc
   loadWeather(); setInterval(loadWeather, 15 * 60000);
   loadEvents(); setInterval(loadEvents, 5 * 60000);
   await loadPhotos(); nextPhoto(); setInterval(nextPhoto, (cfg.photo_seconds || 20) * 1000);
+  loadLists(); setInterval(loadLists, 60000);
   checkNight(); setInterval(checkNight, 30000);
   // Reload the whole page once a day at 3 AM to pick up any updates.
   setInterval(() => { const n = new Date(); if (n.getHours() === 3 && n.getMinutes() === 0) location.reload(); }, 60000);
