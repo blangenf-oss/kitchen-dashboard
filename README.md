@@ -48,7 +48,7 @@ Works on portrait (tall) or landscape (wide) screens. The layout switches by its
 
 **From a shared album (automatic):** paste the album's share link into `config.json` as `album_link`. Every hour the Pi downloads new photos from the album and removes ones you took out. To add a photo to the board, add it to that album.
 
-- **iCloud:** an iCloud Shared Album with **Public Website** turned on (link looks like `https://www.icloud.com/sharedalbum/#B0a...`).
+- **iCloud:** an iCloud Shared Album shared by link. New albums (iOS 27) look like `https://photos.icloud.com/shared/album/...`; older ones with **Public Website** turned on look like `https://www.icloud.com/sharedalbum/#B0a...`. Both work.
 - **Google Photos:** a shared album link (`https://photos.app.goo.gl/...`).
 
 Both use the album's public web page, not an official Apple or Google tool, so either company could break it someday. If that happens, the photos already downloaded keep showing.
