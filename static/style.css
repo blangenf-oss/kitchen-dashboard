@@ -14,10 +14,10 @@ main { display: flex; height: 100%; }
 
 #side { width: 38%; min-width: 420px; padding: calc(2.2 * var(--vh)) calc(2 * var(--vw)); display: flex;
   flex-direction: column; gap: calc(1.6 * var(--vh)); background: var(--panel); }
-#clock { font-size: calc(11 * var(--vh)); font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+#clock { font-size: calc(8.25 * var(--vh)); font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
 #clockrow { display: flex; align-items: flex-end; justify-content: space-between; gap: calc(1 * var(--vw)); }
 #otherclocks { text-align: right; }
-.oclock .t { font-size: calc(4.2 * var(--vh)); font-weight: 300; line-height: 1.1; }
+.oclock .t { font-size: calc(3.15 * var(--vh)); font-weight: 300; line-height: 1.1; }
 .oclock .l { font-size: calc(1.8 * var(--vh)); color: var(--muted); }
 #date { font-size: calc(3.2 * var(--vh)); color: var(--muted); }
 
@@ -79,8 +79,8 @@ main { display: flex; height: 100%; }
 /* ---- Portrait (taller than wide, including a rotated screen): one column ---- */
 body.portrait main { flex-direction: column; }
 body.portrait #side { width: 100%; min-width: 0; flex: 1; min-height: 0; padding: calc(2.5 * var(--vw)) calc(4 * var(--vw)); gap: calc(1.5 * var(--vw)); }
-body.portrait #clock { font-size: calc(15 * var(--vw)); }
-body.portrait .oclock .t { font-size: calc(6 * var(--vw)); }
+body.portrait #clock { font-size: calc(11.25 * var(--vw)); }
+body.portrait .oclock .t { font-size: calc(4.5 * var(--vw)); }
 body.portrait .oclock .l { font-size: calc(2.6 * var(--vw)); }
 body.portrait #date { font-size: calc(4.2 * var(--vw)); }
 body.portrait #weather { padding: calc(2 * var(--vw)) 0; }
