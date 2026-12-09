@@ -18,7 +18,7 @@
   "calendar_days": 7,
   "calendar_refresh_minutes": 10,
 
-  "google_album_link": "XXX Paste the Google Photos shared album link here (https://photos.app.goo.gl/...) XXX",
+  "album_link": "XXX Paste the shared album link here: iCloud (https://www.icloud.com/sharedalbum/#...) or Google Photos XXX",
   "photo_sync_hours": 1,
   "photos_dir": "photos",
   "photo_seconds": 20,

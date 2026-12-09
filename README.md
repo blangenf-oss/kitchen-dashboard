@@ -46,9 +46,12 @@ Works on portrait (tall) or landscape (wide) screens. The layout switches by its
 
 ## Photos
 
-**From Google Photos (automatic):** make a shared album in Google Photos, copy its share link, and paste it into `config.json` as `google_album_link`. Every hour the Pi downloads new photos from the album (and removes ones you took out). To add a photo to the board, add it to that album.
+**From a shared album (automatic):** paste the album's share link into `config.json` as `album_link`. Every hour the Pi downloads new photos from the album and removes ones you took out. To add a photo to the board, add it to that album.
 
-This uses the album's public share page, not an official Google tool, so Google could break it someday. If that happens, the photos already downloaded keep showing.
+- **iCloud:** an iCloud Shared Album with **Public Website** turned on (link looks like `https://www.icloud.com/sharedalbum/#B0a...`).
+- **Google Photos:** a shared album link (`https://photos.app.goo.gl/...`).
+
+Both use the album's public web page, not an official Apple or Google tool, so either company could break it someday. If that happens, the photos already downloaded keep showing.
 
 **By hand:** you can also drop JPG or PNG files into `kitchen-dashboard/photos/`. Both kinds show together.
 

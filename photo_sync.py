@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy the photos from a Google Photos *shared album link* into photos/google/.
+"""Copy photos from a shared album link (iCloud or Google Photos) into photos/album/.
 
 Google no longer lets home-made apps read your photo library, but a shared album
 link works like a public web page. This reads that page, finds the photo
@@ -15,6 +15,8 @@ import re
 import sys
 import urllib.request
 from pathlib import Path
+
+import icloud_sync
 
 HERE = Path(__file__).resolve().parent
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"}
@@ -36,23 +38,28 @@ def find_photos(html):
     return out
 
 
-def sync(album_url, dest, max_px=1920):
-    dest.mkdir(parents=True, exist_ok=True)
+def google_photos(album_url, max_px=1920):
     urls = find_photos(get(album_url).decode("utf-8", "replace"))
-    if not urls:
-        print("No photos found on the album page. Is the link a shared album link?", flush=True)
+    return [(u.split("/pw/")[1][:60], f"{u}=w{max_px}-h{max_px}") for u in urls]
+
+
+def sync(album_url, dest):
+    dest.mkdir(parents=True, exist_ok=True)
+    if "icloud.com" in album_url:
+        items = icloud_sync.album_photos(album_url)
+    else:
+        items = google_photos(album_url)
+    if not items:
+        print("No photos found. Is the link a shared album link?", flush=True)
         return 0
-    wanted = {}
-    for url in urls:
-        name = hashlib.sha1(url.split("/pw/")[1][:60].encode()).hexdigest()[:16] + ".jpg"
-        wanted[name] = url
+    wanted = {hashlib.sha1(pid.encode()).hexdigest()[:16] + ".jpg": url for pid, url in items}
     new = 0
     for name, url in wanted.items():
         target = dest / name
         if target.exists():
             continue
         try:
-            data = get(f"{url}=w{max_px}-h{max_px}")
+            data = get(url)
             if len(data) > 5000:  # skip tiny avatars/icons
                 target.write_bytes(data)
                 new += 1
@@ -69,10 +76,10 @@ def sync(album_url, dest, max_px=1920):
 
 def sync_from_config():
     cfg = json.loads((HERE / "config.json").read_text())
-    link = cfg.get("google_album_link", "")
+    link = cfg.get("album_link") or cfg.get("google_album_link", "")
     if not link.startswith("http"):
         return
-    dest = (HERE / cfg.get("photos_dir", "photos") / "google").resolve()
+    dest = (HERE / cfg.get("photos_dir", "photos") / "album").resolve()
     try:
         sync(link, dest)
     except Exception as exc:
