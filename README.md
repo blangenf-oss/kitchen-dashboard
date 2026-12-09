@@ -17,7 +17,8 @@ Works on portrait (tall) or landscape (wide) screens. The layout switches by its
 
 - `server.py` is a small helper program. It reads your calendars and photos and serves the page.
 - `static/` holds the page itself (`index.html`, `style.css`, `app.js`).
-- `config.json` holds your settings. It is **not** saved to GitHub, because your calendar links are private.
+- `settings.json` holds everyday settings (place, clocks, kids' tasks, night hours, photo timing). It **is** in GitHub, so changes reach the Pi automatically.
+- `config.json` holds the private things: calendar links, tokens, passwords, the album link and the GitHub update key. It is **not** saved to GitHub. Anything in `config.json` wins over the same setting in `settings.json`.
 - `kiosk.sh` opens the browser full screen when the Pi starts.
 - `firstboot.sh` and `card-sync.sh` set up the Pi from the SD card with no typing.
 - `setup.sh` / `update.sh` are the older by-hand route (git clone on the Pi).
@@ -75,7 +76,13 @@ Put the Apple ID email and password in `config.json` as `icloud_username` and `i
 
 Add items in the Todoist app on your phone; the board refreshes every minute. Repeating tasks (like "Feed the dog, every day") come back on their own after being checked.
 
-## Changing settings or updating
+## Automatic updates (remote)
+
+About once an hour the Pi asks GitHub whether there is a newer version. If there is, it downloads it, checks it, copies it onto the SD card, restarts the dashboard and makes sure it comes back. If the new version won't start, the Pi puts the previous version back, shows a note at the bottom of the screen, and never tries that version again. A log is kept on the card in `kitchen-update-log.txt`.
+
+This needs a read-only GitHub access key in `config.json` as `update_token` (fine-grained personal access token, this repository only, permission "Contents: Read-only"). Without it, nothing is downloaded. If the key expires, the screen says so; make a new one and paste it in.
+
+## Changing settings or updating by SD card (fallback)
 
 Everything is read from the `kitchen-dashboard` folder on the SD card each time the Pi starts. To change a setting or install a new version: unplug the Pi, put the card in your computer, edit `config.json` or replace the folder's files (keep your `config.json`), put the card back, and power on.
 

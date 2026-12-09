@@ -1,0 +1,32 @@
+{
+  "rotate": "auto",
+  "place_name": "Aurora",
+  "latitude": 39.66,
+  "longitude": -104.73,
+  "units": "imperial",
+
+  "clocks": [
+    { "label": "Barnsley, UK", "timezone": "Europe/London" }
+  ],
+
+  "calendar_days": 7,
+  "calendar_refresh_minutes": 10,
+
+  "photo_sync_hours": 1,
+  "photos_dir": "photos",
+  "photo_seconds": 20,
+
+  "lists": [
+    { "title": "This week's menu", "project": "Menu" }
+  ],
+
+  "kids": [
+    { "name": "Lizzie", "tasks": ["Chore", "Enrichment", "Homework"] },
+    { "name": "Chloe", "tasks": ["Chore", "Enrichment", "Homework"] }
+  ],
+
+  "night_start": "22:00",
+  "night_end": "06:00",
+
+  "port": 8080
+}

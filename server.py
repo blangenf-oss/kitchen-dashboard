@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 CONFIG, CONFIG_PROBLEM = settings.load_config()
 if CONFIG_PROBLEM:
     print(CONFIG_PROBLEM, flush=True)
+VERSION = (HERE / "VERSION").read_text().strip() if (HERE / "VERSION").exists() else "card"
 PHOTO_DIR = (HERE / CONFIG.get("photos_dir", "photos")).resolve()
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 
@@ -176,6 +177,10 @@ class Handler(SimpleHTTPRequestHandler):
             keys = ("latitude", "longitude", "units", "place_name",
                     "photo_seconds", "night_start", "night_end", "clocks", "rotate")
             return self.send_json({**{k: CONFIG.get(k) for k in keys}, "problem": CONFIG_PROBLEM})
+        if path == "/api/version":
+            prob = STATE_DIR / "update-problem.txt"
+            return self.send_json({"version": VERSION,
+                                   "update_problem": prob.read_text().strip() if prob.exists() else ""})
         if path == "/api/events":
             return self.send_json(get_events())
         if path == "/api/icloud":

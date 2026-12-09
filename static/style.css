@@ -148,3 +148,4 @@ body.portrait .dayhead:first-child { margin-top: 0; }
 .dayhead.today { color: var(--accent); }
 #midrow #calwrap, .list, body.portrait #photo { border-radius: calc(2.2 * var(--vmin)); }
 #now small { color: var(--headmuted) !important; }
+#updprob { position: absolute; left: 0; right: 0; bottom: 0; z-index: 29; background: #5a2a3a; color: #fff; padding: calc(1.2 * var(--vmin)); font-size: calc(2.2 * var(--vmin)); }

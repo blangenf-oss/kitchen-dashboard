@@ -340,6 +340,7 @@ $("applebox").addEventListener("click", async (e) => {
   loadLists(); setInterval(loadLists, 30000);
   checkApple(); setInterval(checkApple, 5000);
   checkNight(); setInterval(checkNight, 30000);
+  checkVersion(); setInterval(checkVersion, 5 * 60000);
   // Reload the whole page once a day at 3 AM to pick up any updates.
   setInterval(() => { const n = new Date(); if (n.getHours() === 3 && n.getMinutes() === 0) location.reload(); }, 60000);
 })();
@@ -351,3 +352,16 @@ async function keepAwake() {
 keepAwake();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) keepAwake(); });
 setInterval(keepAwake, 10 * 60 * 1000);
+
+// ---- Automatic updates: reload when a new version is installed; say so if updates stop ----
+let myVersion = null;
+async function checkVersion() {
+  try {
+    const v = await getJSON("/api/version");
+    if (myVersion === null) myVersion = v.version;
+    else if (v.version !== myVersion) { location.reload(); return; }
+    let b = document.getElementById("updprob");
+    if (v.update_problem && !b) { b = document.createElement("div"); b.id = "updprob"; $("root").appendChild(b); }
+    if (b) { b.textContent = v.update_problem ? "⚠ " + v.update_problem : ""; b.hidden = !v.update_problem; }
+  } catch (e) {}
+}

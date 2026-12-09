@@ -1,13 +1,5 @@
 {
-  "rotate": "auto",
-  "place_name": "Aurora",
-  "latitude": 39.66,
-  "longitude": -104.73,
-  "units": "imperial",
-
-  "clocks": [
-    { "label": "Barnsley, UK", "timezone": "Europe/London" }
-  ],
+  "update_token": "XXX Paste the GitHub read-only access key here (starts with github_pat_) XXX",
 
   "google_calendar_feed": "XXX Paste the Google Apps Script web app URL here (shows every calendar) XXX",
 
@@ -18,32 +10,13 @@
       "url": "XXX Paste the Google Calendar 'Secret address in iCal format' here XXX"
     }
   ],
-  "calendar_days": 7,
-  "calendar_refresh_minutes": 10,
-
-  "icloud_username": "XXX Apple ID email for the iCloud Favorites album, or leave as is to skip XXX",
-  "icloud_password": "XXX Apple ID password XXX",
 
   "album_links": [
-    "XXX iCloud shared album link (https://photos.icloud.com/shared/album/...) XXX",
-    "XXX Google Photos shared album link (https://photos.app.goo.gl/...), or delete this line XXX"
+    "XXX iCloud shared album link (https://photos.icloud.com/shared/album/...) XXX"
   ],
-  "photo_sync_hours": 1,
+
   "todoist_token": "XXX Paste your Todoist API token here XXX",
-  "lists": [
-    { "title": "This week's menu", "project": "Menu" }
-  ],
 
-  "kids": [
-    { "name": "Lizzie", "tasks": ["Chore", "Enrichment", "Homework"] },
-    { "name": "Chloe", "tasks": ["Chore", "Enrichment", "Homework"] }
-  ],
-
-  "photos_dir": "photos",
-  "photo_seconds": 20,
-
-  "night_start": "22:00",
-  "night_end": "06:00",
-
-  "port": 8080
+  "icloud_username": "XXX Apple ID email for the iCloud Favorites album, or leave as is to skip XXX",
+  "icloud_password": "XXX Apple ID password XXX"
 }

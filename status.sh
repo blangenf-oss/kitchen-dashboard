@@ -14,4 +14,6 @@ OUT=/boot/firmware/kitchen-status.txt
   echo "--- session types";  ls /usr/share/wayland-sessions/ /usr/share/xsessions/ 2>&1
   echo "--- screen sleep";   (pgrep -a swayidle && echo "WARNING: idle timer running") || echo "no idle timer (screen stays on)"
   grep -H swayidle /home/kitchen/.config/labwc/autostart /etc/xdg/labwc/autostart 2>/dev/null
+  echo "--- version";        cat /boot/firmware/kitchen-dashboard/VERSION 2>/dev/null || echo "from SD card (no GitHub update yet)"
+  echo "--- auto update";    systemctl list-timers kitchen-update.timer --no-pager 2>&1 | head -3; tail -n 5 /boot/firmware/kitchen-update-log.txt 2>/dev/null
 } > "$OUT" 2>&1

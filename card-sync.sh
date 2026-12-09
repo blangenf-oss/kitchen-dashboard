@@ -38,6 +38,34 @@ done
 CMD=/boot/firmware/cmdline.txt
 [ -f "$CMD" ] && ! grep -q consoleblank "$CMD" && sed -i '1 s/$/ consoleblank=0/' "$CMD"
 
+# Automatic updates from GitHub, about once an hour (does nothing without update_token).
+# Written only when changed, so the Pi doesn't reload its service list every boot.
+unit() { [ "$(cat "$1" 2>/dev/null)" = "$2" ] || { echo "$2" > "$1"; CHANGED=1; }; }
+CHANGED=
+mkdir -p /etc/systemd/system/kitchen-dashboard.service.d
+unit /etc/systemd/system/kitchen-dashboard.service.d/longer-start.conf "[Service]
+TimeoutStartSec=15min"
+unit /etc/systemd/system/kitchen-update.service "[Unit]
+Description=Kitchen dashboard automatic update
+Wants=network-online.target
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/bin/bash $APP/auto-update.sh"
+unit /etc/systemd/system/kitchen-update.timer "[Unit]
+Description=Check GitHub for a new kitchen dashboard about once an hour
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+[Install]
+WantedBy=timers.target"
+if [ -n "$CHANGED" ]; then
+  systemctl daemon-reload
+  systemctl enable kitchen-update.timer >/dev/null 2>&1
+  systemctl start --no-block kitchen-update.timer
+fi
+
 # Health report on the SD card 3 minutes after start (once per boot).
 systemd-run --on-active=180 --unit=kitchen-status --collect bash "$APP/status.sh" >/dev/null 2>&1 || true
 exit 0
