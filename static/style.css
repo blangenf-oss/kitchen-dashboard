@@ -50,7 +50,9 @@ main { display: flex; height: 100%; }
 .empty { color: var(--muted); font-size: calc(2.2 * var(--vh)); }
 
 #midrow { flex: 1; min-height: 0; display: flex; gap: calc(2 * var(--vmin)); }
-#midrow #calwrap { flex: 1; min-width: 0; }
+#midrow #calwrap { flex: 1; min-width: 0; background: #20262e; border: 2px solid #4a5563; border-radius: calc(1.2 * var(--vmin)); overflow: hidden; }
+#midrow #agenda { inset: calc(1.2 * var(--vmin)) calc(1.6 * var(--vmin)); }
+#midrow #zoomctl { right: calc(1 * var(--vmin)); bottom: calc(1 * var(--vmin)); }
 #menulists { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(1.4 * var(--vmin)); }
 #menulists:empty { display: none; }
 #menulists .list { flex: 1; min-height: 0; }
@@ -105,3 +107,4 @@ body.portrait #midrow .event { flex-direction: column; align-items: flex-start; 
 body.portrait #midrow .event .time { min-width: 0; }
 body.portrait #menulists .item { padding: calc(0.8 * var(--vmin)) 0; font-size: calc(2.7 * var(--vmin)); }
 body.portrait #zoomctl button { width: calc(5.5 * var(--vmin)); height: calc(5.5 * var(--vmin)); font-size: calc(2.1 * var(--vmin)); opacity: 0.75; }
+body.portrait .dayhead:first-child { margin-top: 0; }
