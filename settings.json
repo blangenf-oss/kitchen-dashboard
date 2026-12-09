@@ -14,7 +14,7 @@
 
   "photo_sync_hours": 1,
   "photos_dir": "photos",
-  "photo_seconds": 20,
+  "photo_seconds": 60,
 
   "lists": [
     { "title": "This week's menu", "project": "Menu" }
@@ -25,8 +25,8 @@
     { "name": "Chloe", "tasks": ["Chore", "Enrichment", "Homework"] }
   ],
 
-  "night_start": "22:00",
-  "night_end": "06:00",
+  "night_start": "00:00",
+  "night_end": "05:00",
 
   "port": 8080
 }
