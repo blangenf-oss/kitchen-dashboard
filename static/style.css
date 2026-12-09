@@ -1,13 +1,22 @@
+/* Theme: Dusty rose. Fonts are bundled in static/fonts so they work offline. */
+@font-face { font-family: "Fraunces"; src: url("fonts/fraunces.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Nunito"; src: url("fonts/nunito.woff2") format("woff2"); font-weight: 200 1000; font-display: block; }
 :root {
-  --bg: #111418;
-  --panel: #1a1f26;
-  --text: #eef1f5;
-  --muted: #8b95a3;
-  --line: #2a313b;
+  --bg: #d17c8e;        /* dusty rose page background */
+  --panel: #d17c8e;
+  --head: #3d1f2a;      /* deep plum: clock and weather text on rose (4.9:1 contrast) */
+  --headmuted: #5a2a3a; /* softer plum: date, labels on rose */
+  --card: #fbeff0;      /* cream cards */
+  --cardline: #f6dde1;
+  --text: #3d1f2a;      /* text inside cards */
+  --muted: #8a5a67;
+  --line: #ecd2d7;
+  --accent: #9c4a5f;    /* check marks, calendar bars */
+  --serif: "Fraunces", Georgia, serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; background: var(--bg); color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Nunito", system-ui, sans-serif;
   cursor: none; user-select: none; overflow: hidden; }
 #root { position: absolute; top: 0; left: 0; overflow: hidden; --vw: 1vw; --vh: 1vh; --vmin: 1vmin; }
 main { display: flex; height: 100%; }
@@ -30,15 +39,15 @@ main { display: flex; height: 100%; }
 #forecast .icon { font-size: calc(3.6 * var(--vh)); margin: calc(0.3 * var(--vh)) 0; }
 #forecast .temps { font-size: calc(2.1 * var(--vh)); }
 #forecast .lo { color: var(--muted); }
-#forecast .rain { font-size: calc(1.7 * var(--vh)); color: #6fb3ff; }
+#forecast .rain { font-size: calc(1.7 * var(--vh)); color: var(--head); font-weight: 700; }
 
 #calwrap { flex: 1; position: relative; min-height: 0; }
 #agenda { --zoom: 1; position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none;
   touch-action: none; overscroll-behavior: contain; padding-bottom: calc(8 * var(--vh)); }
 #zoomctl { position: absolute; right: 0; bottom: 0; display: flex; gap: calc(0.8 * var(--vmin)); }
 #zoomctl button { font: inherit; font-size: calc(2.6 * var(--vmin)); width: calc(7 * var(--vmin)); height: calc(7 * var(--vmin)); border-radius: 50%;
-  border: 1px solid var(--line); background: #232a33cc; color: var(--text); }
-#zoomctl button:active { background: #3a4452; }
+  border: 1px solid var(--line); background: var(--card); color: var(--text); }
+#zoomctl button:active { background: var(--line); }
 #agenda::-webkit-scrollbar { display: none; }
 .dayhead { font-size: calc(var(--zoom) * (2.2 * var(--vh))); font-weight: 600; color: var(--muted); text-transform: uppercase;
   letter-spacing: 0.06em; margin: calc(1.6 * var(--vh)) 0 calc(0.6 * var(--vh)); }
@@ -50,7 +59,7 @@ main { display: flex; height: 100%; }
 .empty { color: var(--muted); font-size: calc(2.2 * var(--vh)); }
 
 #midrow { flex: 1; min-height: 0; display: flex; gap: calc(2 * var(--vmin)); }
-#midrow #calwrap { flex: 1; min-width: 0; background: #20262e; border: 2px solid #4a5563; border-radius: calc(1.2 * var(--vmin)); overflow: hidden; }
+#midrow #calwrap { flex: 1; min-width: 0; background: var(--card); border: 2px solid var(--cardline); box-shadow: 0 6px 18px #0000001f; border-radius: calc(1.2 * var(--vmin)); overflow: hidden; }
 #midrow #agenda { inset: calc(1.2 * var(--vmin)) calc(1.6 * var(--vmin)); }
 #midrow #zoomctl { right: calc(1 * var(--vmin)); bottom: calc(1 * var(--vmin)); }
 #menulists { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(1.4 * var(--vmin)); }
@@ -58,7 +67,7 @@ main { display: flex; height: 100%; }
 #menulists .list { flex: 1; min-height: 0; }
 #kidsrow { flex: none; display: flex; gap: calc(2 * var(--vmin)); }
 #kidsrow:empty { display: none; }
-.list { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #20262e; border: 2px solid #4a5563; border-radius: calc(1.2 * var(--vmin)); padding: calc(1.2 * var(--vmin)) calc(1.6 * var(--vmin)); }
+.list { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 2px solid var(--cardline); box-shadow: 0 6px 18px #0000001f; border-radius: calc(1.2 * var(--vmin)); padding: calc(1.2 * var(--vmin)) calc(1.6 * var(--vmin)); }
 .list h2 { font-size: calc(2.4 * var(--vmin)); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: calc(0.8 * var(--vmin)); }
 .list .scroller { flex: 1; overflow-y: auto; scrollbar-width: none; touch-action: none; min-height: 0; }
 .list .scroller::-webkit-scrollbar { display: none; }
@@ -66,7 +75,7 @@ main { display: flex; height: 100%; }
 .item.sub { padding-left: calc(3.5 * var(--vmin)); font-size: calc(2.5 * var(--vmin)); }
 .item .box { flex: none; width: calc(3.4 * var(--vmin)); height: calc(3.4 * var(--vmin)); border: 2px solid var(--muted); border-radius: 50%; display: grid; place-items: center; font-size: calc(2.2 * var(--vmin)); }
 .item.done { color: var(--muted); text-decoration: line-through; }
-.item.done .box { background: #3fb67b; border-color: #3fb67b; color: #fff; }
+.item.done .box { background: var(--accent); border-color: var(--accent); color: #fff; }
 .item.done .box::after { content: "✓"; }
 #kidsrow .list { flex: 1; min-width: 0; padding-top: calc(0.9 * var(--vmin)); padding-bottom: calc(0.6 * var(--vmin)); }
 #kidsrow .list h2 { margin-bottom: calc(0.3 * var(--vmin)); }
@@ -91,7 +100,7 @@ body.portrait #clockrow { grid-area: clock; }
 body.portrait #date { grid-area: date; }
 body.portrait #weather { grid-area: weather; }
 body.portrait #midrow { grid-area: mid; }
-body.portrait #photo { grid-area: photo; min-height: 0; border-radius: calc(1.2 * var(--vmin)); overflow: hidden; border: 2px solid #4a5563; }
+body.portrait #photo { grid-area: photo; min-height: 0; border-radius: calc(1.2 * var(--vmin)); overflow: hidden; border: 2px solid var(--cardline); box-shadow: 0 6px 18px #0000001f; }
 body.portrait #kidsrow { grid-area: kids; flex-direction: column; min-height: 0; }
 body.portrait #kidsrow .list { flex: 1; min-height: 0; }
 body.portrait #side { display: contents; }
@@ -128,3 +137,14 @@ body.portrait .dayhead:first-child { margin-top: 0; }
 #applebox button { font: inherit; font-size: calc(4.5 * var(--vmin)); padding: calc(1.6 * var(--vmin)); border-radius: calc(1.5 * var(--vmin));
   border: 1px solid var(--line); background: #232a33; color: var(--text); }
 #applebox button.wide { grid-column: span 3; font-size: calc(3.2 * var(--vmin)); background: #1f4f86; }
+
+/* ---- Dusty rose: header text sits on the rose background, so it uses plum ---- */
+#clock, .oclock .t { font-family: var(--serif); color: var(--head); }
+#clock { font-weight: 400; }
+#now, #forecast .temps { color: var(--head); }
+#date, .oclock .l, #forecast .day, #forecast .lo, #now .muted, #now .sub { color: var(--headmuted); }
+#weather { border-color: #5a2a3a40; }
+.dayhead, .list h2 { font-family: var(--serif); color: var(--muted); }
+.dayhead.today { color: var(--accent); }
+#midrow #calwrap, .list, body.portrait #photo { border-radius: calc(2.2 * var(--vmin)); }
+#now small { color: var(--headmuted) !important; }
