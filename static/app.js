@@ -28,12 +28,12 @@ async function getJSON(url) {
 // ---- Clock ----
 function tickClock() {
   const now = new Date();
-  $("clock").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  $("date").textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  $("clock").textContent = now.toLocaleTimeString("en-US", { hour12: true, hour: "numeric", minute: "2-digit" });
+  $("date").textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   $("otherclocks").innerHTML = (cfg.clocks || []).map((c) => {
-    const t = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: c.timezone });
-    const day = now.toLocaleDateString([], { weekday: "short", timeZone: c.timezone });
-    const sameDay = day === now.toLocaleDateString([], { weekday: "short" });
+    const t = now.toLocaleTimeString("en-US", { hour12: true, hour: "numeric", minute: "2-digit", timeZone: c.timezone });
+    const day = now.toLocaleDateString("en-US", { weekday: "short", timeZone: c.timezone });
+    const sameDay = day === now.toLocaleDateString("en-US", { weekday: "short" });
     return `<div class="oclock"><div class="t">${t}</div><div class="l">${esc(c.label)}${sameDay ? "" : " · " + day}</div></div>`;
   }).join("");
 }
@@ -53,7 +53,7 @@ async function loadWeather() {
       <span class="big">${Math.round(w.current.temperature_2m)}°</span>
       <span>${words}<br><small style="color:var(--muted)">Feels ${Math.round(w.current.apparent_temperature)}°${cfg.place_name ? " · " + esc(cfg.place_name) : ""}</small></span>`;
     $("forecast").innerHTML = w.daily.time.map((day, i) => {
-      const name = i === 0 ? "Today" : new Date(day + "T12:00").toLocaleDateString([], { weekday: "short" });
+      const name = i === 0 ? "Today" : new Date(day + "T12:00").toLocaleDateString("en-US", { weekday: "short" });
       const rain = w.daily.precipitation_probability_max[i];
       return `<div><div class="day">${name}</div>
         <div class="icon">${wx(w.daily.weather_code[i])[0]}</div>
@@ -91,10 +91,10 @@ async function loadEvents() {
   if (!days.length) { $("agenda").innerHTML = '<div class="empty">Nothing on the calendar this week.</div>'; return; }
   $("agenda").innerHTML = days.map((key) => {
     const label = key === today ? "Today" : key === tomorrow ? "Tomorrow"
-      : new Date(key + "T12:00").toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+      : new Date(key + "T12:00").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
     const items = byDay[key].map((ev) => {
       const time = ev.all_day ? "All day"
-        : new Date(ev.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        : new Date(ev.start).toLocaleTimeString("en-US", { hour12: true, hour: "numeric", minute: "2-digit" });
       return `<div class="event" style="--c:${esc(ev.color)}"><span class="time">${time}</span><span>${esc(ev.title)}</span></div>`;
     }).join("");
     return `<div class="dayhead${key === today ? " today" : ""}">${label}</div>${items}`;
@@ -295,6 +295,35 @@ function dragScroll(el) {
   el.addEventListener("pointercancel", up);
 }
 
+// ---- Apple sign-in for the iCloud Favorites photos (about every 2 months) ----
+let appleCode = "", appleShown = "";
+async function checkApple() {
+  let st; try { st = await getJSON("/api/icloud"); } catch (e) { return; }
+  const box = $("applebox");
+  const show = st.status === "needs_signin" || st.status === "needs_code" ? st.status : "";
+  if (show === appleShown) return;
+  appleShown = show; appleCode = "";
+  box.hidden = !show;
+  if (show === "needs_signin") {
+    box.querySelector(".msg").textContent = "Family photos: Apple needs you to sign in again.";
+    box.querySelector(".code").textContent = "";
+    box.querySelector(".pad").innerHTML = '<button class="wide" data-k="signin">Send a code to my iPhone</button>';
+  } else if (show === "needs_code") {
+    box.querySelector(".msg").textContent = "Type the 6-digit code Apple just sent to your iPhone.";
+    box.querySelector(".code").textContent = "______";
+    box.querySelector(".pad").innerHTML = [1,2,3,4,5,6,7,8,9,"⌫",0,"✓"].map((k) => `<button data-k="${k}">${k}</button>`).join("");
+  }
+}
+$("applebox").addEventListener("click", async (e) => {
+  const k = e.target.closest("button")?.dataset.k; if (!k) return;
+  const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  if (k === "signin") { $("applebox").querySelector(".msg").textContent = "Asking Apple for a code…"; await post("/api/icloud/signin"); return; }
+  if (k === "⌫") appleCode = appleCode.slice(0, -1);
+  else if (k === "✓") { if (appleCode.length === 6) { await post("/api/icloud/code", { code: appleCode }); $("applebox").hidden = true; appleShown = "sent"; setTimeout(() => { appleShown = ""; }, 20000); } return; }
+  else if (appleCode.length < 6) appleCode += k;
+  $("applebox").querySelector(".code").textContent = appleCode.padEnd(6, "_");
+});
+
 // ---- Start ----
 (async function start() {
   cfg = await getJSON("/api/config");
@@ -309,6 +338,7 @@ function dragScroll(el) {
   loadEvents(); setInterval(loadEvents, 5 * 60000);
   await loadPhotos(); nextPhoto(); setInterval(nextPhoto, (cfg.photo_seconds || 20) * 1000);
   loadLists(); setInterval(loadLists, 30000);
+  checkApple(); setInterval(checkApple, 5000);
   checkNight(); setInterval(checkNight, 30000);
   // Reload the whole page once a day at 3 AM to pick up any updates.
   setInterval(() => { const n = new Date(); if (n.getHours() === 3 && n.getMinutes() === 0) location.reload(); }, 60000);

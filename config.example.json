@@ -9,6 +9,8 @@
     { "label": "Barnsley, UK", "timezone": "Europe/London" }
   ],
 
+  "google_calendar_feed": "XXX Paste the Google Apps Script web app URL here (shows every calendar) XXX",
+
   "calendars": [
     {
       "name": "Family",
@@ -19,7 +21,13 @@
   "calendar_days": 7,
   "calendar_refresh_minutes": 10,
 
-  "album_link": "XXX Paste the shared album link here: iCloud (https://photos.icloud.com/shared/album/...) or Google Photos XXX",
+  "icloud_username": "XXX Apple ID email for the iCloud Favorites album, or leave as is to skip XXX",
+  "icloud_password": "XXX Apple ID password XXX",
+
+  "album_links": [
+    "XXX iCloud shared album link (https://photos.icloud.com/shared/album/...) XXX",
+    "XXX Google Photos shared album link (https://photos.app.goo.gl/...), or delete this line XXX"
+  ],
   "photo_sync_hours": 1,
   "todoist_token": "XXX Paste your Todoist API token here XXX",
   "lists": [

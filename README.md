@@ -45,6 +45,28 @@ If it doesn't come up, put the card back in your computer and open `kitchen-setu
 
 The Pi's login is user `kitchen`, password `kitchen` (only usable with a keyboard; remote login is off).
 
+## Showing every calendar (invites and shared calendars)
+
+A secret iCal link only covers one calendar. To show everything in the Google Calendar list (own calendars, invitations, and calendars other people share), use the small Google script in `google-calendar-feed.gs`:
+
+1. Signed in as the calendar owner, go to **script.google.com** and click **New project**.
+2. Delete what's there, paste in everything from `google-calendar-feed.gs`, and click the **Save** icon.
+3. Click **Deploy** → **New deployment** → the gear next to "Select type" → **Web app**.
+4. Set **Execute as: Me** and **Who has access: Anyone**. Click **Deploy**.
+5. Click **Authorize access**, pick the account, then **Advanced** → **Go to (project name)** → **Allow**. (Google warns because you wrote the script yourself.)
+6. Copy the **Web app URL** and paste it into `config.json` as `google_calendar_feed`.
+
+Only calendars ticked in Google Calendar's left-hand list are shown, each in its own color. Declined invites are left out. Anyone with the URL can read the events, so keep it private.
+
+## iCloud Favorites photos
+
+Put the Apple ID email and password in `config.json` as `icloud_username` and `icloud_password`. The Pi downloads the iCloud **Favorites** album every hour using icloudpd. About every two months Apple asks to sign in again: the dashboard shows a box, you tap **Send a code to my iPhone**, and type the 6-digit code on the touchscreen.
+
+- If **Advanced Data Protection** is on for the Apple ID, this won't work unless "Access iCloud Data on the Web" is allowed.
+- The password sits in plain text on the SD card.
+- Photos you un-favorite stay on the board until the `photos/icloud-favorites` folder on the Pi is cleared.
+- Google Photos can't do this: since March 2025 Google only lets outside apps see photos you pick by hand, so the Google Favorites album can't be read automatically.
+
 ## Todoist lists
 
 1. In Todoist, make a project named to match `config.json` (`Menu` by default).
@@ -59,10 +81,12 @@ Everything is read from the `kitchen-dashboard` folder on the SD card each time 
 
 ## Photos
 
-**From a shared album (automatic):** paste the album's share link into `config.json` as `album_link`. Every hour the Pi downloads new photos from the album and removes ones you took out. To add a photo to the board, add it to that album.
+**From a shared album (automatic):** paste one or more album share links into `config.json` under `album_links` (iCloud, Google, or both; delete the line you don't use). Every hour the Pi downloads new photos from the album and removes ones you took out. To add a photo to the board, add it to that album.
 
 - **iCloud:** an iCloud Shared Album shared by link. New albums (iOS 27) look like `https://photos.icloud.com/shared/album/...`; older ones with **Public Website** turned on look like `https://www.icloud.com/sharedalbum/#B0a...`. Both work.
 - **Google Photos:** a shared album link (`https://photos.app.goo.gl/...`).
+
+**Favorites:** neither Apple nor Google lets outside apps read your Favorites directly. Select your favorites and add them to the shared album; after that, add new favorites to the album too.
 
 Both use the album's public web page, not an official Apple or Google tool, so either company could break it someday. If that happens, the photos already downloaded keep showing.
 

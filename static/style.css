@@ -83,25 +83,35 @@ main { display: flex; height: 100%; }
 
 /* ---- Portrait screens (taller than wide): stack everything in one column ---- */
 /* ---- Portrait (taller than wide, including a rotated screen): one column ---- */
-body.portrait main { flex-direction: column; }
-body.portrait #side { width: 100%; min-width: 0; flex: 1; min-height: 0; padding: calc(2.5 * var(--vw)) calc(4 * var(--vw)); gap: calc(1.5 * var(--vw)); }
+body.portrait main { display: grid; grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto auto calc(40 * var(--vh)) minmax(0, 1fr);
+  grid-template-areas: "clock clock" "date date" "weather weather" "mid mid" "photo kids";
+  gap: calc(1.8 * var(--vw)); padding: calc(2.5 * var(--vw)) calc(4 * var(--vw)); background: var(--panel); }
+body.portrait #clockrow { grid-area: clock; }
+body.portrait #date { grid-area: date; }
+body.portrait #weather { grid-area: weather; }
+body.portrait #midrow { grid-area: mid; }
+body.portrait #photo { grid-area: photo; min-height: 0; border-radius: calc(1.2 * var(--vmin)); overflow: hidden; border: 2px solid #4a5563; }
+body.portrait #kidsrow { grid-area: kids; flex-direction: column; min-height: 0; }
+body.portrait #kidsrow .list { flex: 1; min-height: 0; }
+body.portrait #side { display: contents; }
 body.portrait #clock { font-size: calc(11.25 * var(--vw)); }
 body.portrait .oclock .t { font-size: calc(4.5 * var(--vw)); }
 body.portrait .oclock .l { font-size: calc(2.6 * var(--vw)); }
 body.portrait #date { font-size: calc(4.2 * var(--vw)); }
-body.portrait #weather { padding: calc(2 * var(--vw)) 0; }
-body.portrait #now { font-size: calc(3.6 * var(--vw)); gap: calc(2 * var(--vw)); }
-body.portrait #now .big { font-size: calc(9 * var(--vw)); }
-body.portrait #now .icon { font-size: calc(8 * var(--vw)); }
-body.portrait #forecast { margin-top: calc(1.5 * var(--vw)); }
-body.portrait #forecast .day { font-size: calc(2.8 * var(--vw)); }
-body.portrait #forecast .icon { font-size: calc(5 * var(--vw)); }
-body.portrait #forecast .temps { font-size: calc(3 * var(--vw)); }
-body.portrait #forecast .rain { font-size: calc(2.4 * var(--vw)); }
+body.portrait #weather { padding: calc(1 * var(--vw)) 0; display: flex; align-items: center; gap: calc(2 * var(--vw)); }
+body.portrait #now { font-size: calc(2.8 * var(--vw)); gap: calc(1.2 * var(--vw)); flex: none; }
+body.portrait #now .big { font-size: calc(6.5 * var(--vw)); }
+body.portrait #now .icon { font-size: calc(6 * var(--vw)); }
+body.portrait #forecast { margin-top: 0; flex: 1; }
+body.portrait #forecast .day { font-size: calc(2.3 * var(--vw)); }
+body.portrait #forecast .icon { font-size: calc(3.6 * var(--vw)); margin: 0; }
+body.portrait #forecast .temps { font-size: calc(2.5 * var(--vw)); }
+body.portrait #forecast .rain { font-size: calc(2 * var(--vw)); }
 body.portrait .dayhead { font-size: calc(var(--zoom) * (3 * var(--vw))); margin: calc(2.2 * var(--vw)) 0 calc(0.8 * var(--vw)); }
 body.portrait .event { font-size: calc(var(--zoom) * (3.6 * var(--vw))); padding: calc(1 * var(--vw)) 0 calc(1 * var(--vw)) calc(1.5 * var(--vw)); border-left-width: calc(0.8 * var(--vw)); gap: calc(2 * var(--vw)); }
 body.portrait .empty { font-size: calc(3.2 * var(--vw)); }
-body.portrait #photo { flex: none; height: calc(34 * var(--vh)); }
+
 
 body.portrait #midrow .event { flex-direction: column; align-items: flex-start; gap: 0; padding-top: calc(0.6 * var(--vw)); padding-bottom: calc(0.6 * var(--vw)); }
 body.portrait #midrow .event .time { min-width: 0; }
@@ -109,3 +119,12 @@ body.portrait #menulists .item { padding: calc(0.8 * var(--vmin)) 0; font-size: 
 body.portrait #zoomctl button { width: calc(5.5 * var(--vmin)); height: calc(5.5 * var(--vmin)); font-size: calc(2.1 * var(--vmin)); opacity: 0.75; }
 body.portrait .dayhead:first-child { margin-top: 0; }
 #problem { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; background: #b3261e; color: #fff; padding: calc(1.5 * var(--vmin)); font-size: calc(2.4 * var(--vmin)); }
+#applebox { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 25;
+  background: #111418f2; border: 2px solid #6fb3ff; border-radius: calc(2 * var(--vmin)); padding: calc(3 * var(--vmin));
+  text-align: center; width: calc(70 * var(--vmin)); }
+#applebox .msg { font-size: calc(3.2 * var(--vmin)); margin-bottom: calc(2 * var(--vmin)); }
+#applebox .code { font-size: calc(6 * var(--vmin)); letter-spacing: 0.3em; min-height: 1.3em; margin-bottom: calc(2 * var(--vmin)); }
+#applebox .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(1.5 * var(--vmin)); }
+#applebox button { font: inherit; font-size: calc(4.5 * var(--vmin)); padding: calc(1.6 * var(--vmin)); border-radius: calc(1.5 * var(--vmin));
+  border: 1px solid var(--line); background: #232a33; color: var(--text); }
+#applebox button.wide { grid-column: span 3; font-size: calc(3.2 * var(--vmin)); background: #1f4f86; }

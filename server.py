@@ -19,6 +19,7 @@ import icalendar
 import recurring_ical_events
 
 import photo_sync
+from icloud_favorites import ICloudFavorites
 import settings
 from todoist import Todoist
 
@@ -95,6 +96,8 @@ def fetch_events():
     end = today + dt.timedelta(days=days)
     events = []
     for cal in CONFIG.get("calendars", []):
+        if not str(cal.get("url", "")).startswith("http"):
+            continue
         try:
             with urllib.request.urlopen(cal["url"], timeout=20) as r:
                 ical = icalendar.Calendar.from_ical(r.read())
@@ -115,6 +118,24 @@ def fetch_events():
                 })
         except Exception as exc:  # one bad feed shouldn't blank the board
             print(f"Calendar '{cal.get('name')}' failed: {exc}", flush=True)
+    feed = str(CONFIG.get("google_calendar_feed", "")).strip()
+    if feed.startswith("http"):
+        try:
+            with urllib.request.urlopen(f"{feed}{'&' if '?' in feed else '?'}days={days + 1}", timeout=30) as r:
+                for ev in json.loads(r.read()):
+                    if not ev.get("all_day"):  # to the Pi's local time
+                        for k in ("start", "end"):
+                            ev[k] = dt.datetime.fromisoformat(ev[k].replace("Z", "+00:00")).astimezone().isoformat()
+                    events.append(ev)
+        except Exception as exc:
+            print(f"Google calendar feed failed: {exc}", flush=True)
+    seen, unique = set(), []
+    for ev in events:  # the same event can arrive from two calendars
+        key = (ev["title"], ev["start"])
+        if key not in seen:
+            seen.add(key)
+            unique.append(ev)
+    events = unique
     events.sort(key=lambda e: (e["start"][:10], not e["all_day"], e["start"]))
     return events
 
@@ -157,6 +178,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({**{k: CONFIG.get(k) for k in keys}, "problem": CONFIG_PROBLEM})
         if path == "/api/events":
             return self.send_json(get_events())
+        if path == "/api/icloud":
+            return self.send_json(_fav.info() if _fav else {"status": "off"})
         if path == "/api/kids":
             return self.send_json(get_kids())
         if path == "/api/lists":
@@ -178,6 +201,13 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path in ("/api/icloud/code", "/api/icloud/signin") and _fav:
+            length = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(length) or b"{}")
+            if path.endswith("signin"):
+                threading.Thread(target=_fav.run, kwargs={"user_asked": True}, daemon=True).start()
+                return self.send_json({"ok": True})
+            return self.send_json({"ok": _fav.submit_code(body.get("code", ""))})
         if path == "/api/kids/toggle":
             length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(length) or b"{}")
@@ -198,9 +228,17 @@ class Handler(SimpleHTTPRequestHandler):
         pass  # keep the log quiet
 
 
+_fav = None
+if CONFIG.get("icloud_username") and CONFIG.get("icloud_password") and "XXX" not in CONFIG.get("icloud_username", ""):
+    _fav = ICloudFavorites(CONFIG["icloud_username"], CONFIG["icloud_password"],
+                           (HERE / CONFIG.get("photos_dir", "photos") / "icloud-favorites").resolve())
+
+
 def photo_sync_loop():
     hours = CONFIG.get("photo_sync_hours", 1)
     while True:
+        if _fav:
+            _fav.run()
         photo_sync.sync_from_config()
         time.sleep(hours * 3600)
 

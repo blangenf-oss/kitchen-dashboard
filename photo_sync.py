@@ -76,15 +76,22 @@ def sync(album_url, dest):
 
 
 def sync_from_config():
+    """Sync every album link in config.json (iCloud and/or Google), each into its own folder."""
     cfg, _ = settings.load_config()
-    link = cfg.get("album_link") or cfg.get("google_album_link", "")
-    if not link.startswith("http"):
-        return
-    dest = (HERE / cfg.get("photos_dir", "photos") / "album").resolve()
-    try:
-        sync(link, dest)
-    except Exception as exc:
-        print(f"Photo sync failed (old photos keep showing): {exc}", flush=True)
+    links = cfg.get("album_links") or []
+    if isinstance(links, str):
+        links = [links]
+    for old_key in ("album_link", "google_album_link"):  # older single-link settings
+        if cfg.get(old_key):
+            links.append(cfg[old_key])
+    links = [l.strip() for l in links if isinstance(l, str) and l.strip().startswith("http")]
+    root = (HERE / cfg.get("photos_dir", "photos")).resolve()
+    for link in dict.fromkeys(links):
+        dest = root / ("album-" + hashlib.sha1(link.encode()).hexdigest()[:8])
+        try:
+            sync(link, dest)
+        except Exception as exc:
+            print(f"Photo sync failed for {link[:40]}... (old photos keep showing): {exc}", flush=True)
 
 
 if __name__ == "__main__":
