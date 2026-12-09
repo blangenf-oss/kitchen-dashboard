@@ -129,8 +129,50 @@ function checkNight() {
 }
 $("night").addEventListener("pointerdown", () => { wakeUntil = Date.now() + 120000; checkNight(); });
 
-// ---- Calendar touch: scroll, pinch to zoom, A-/A+ buttons ----
-// Some touch screens report as a mouse, so drag-to-scroll is handled here too.
+// ---- Screen rotation ----
+// Many touch monitors are "landscape" to the Pi even when hung tall. We turn the
+// page itself, so touch lines up with no system settings. Tap the top-left
+// corner 3 times quickly to try the next direction; the choice is remembered.
+const ROTATIONS = [90, 270, 0, 180];
+let rotation = 0;
+function applyRotation() {
+  const W = innerWidth, H = innerHeight, root = $("root");
+  const sideways = rotation === 90 || rotation === 270;
+  const w = sideways ? H : W, h = sideways ? W : H;
+  Object.assign(root.style, { width: w + "px", height: h + "px", transformOrigin: "0 0",
+    transform: { 0: "none", 90: `translate(${W}px,0) rotate(90deg)`, 180: `translate(${W}px,${H}px) rotate(180deg)`,
+                 270: `translate(0,${H}px) rotate(270deg)` }[rotation] });
+  root.style.setProperty("--vw", w / 100 + "px");
+  root.style.setProperty("--vh", h / 100 + "px");
+  root.style.setProperty("--vmin", Math.min(w, h) / 100 + "px");
+  document.body.classList.toggle("portrait", h > w);
+}
+function initRotation() {
+  const saved = localStorage.getItem("rotation");
+  const setting = cfg.rotate ?? "auto";
+  if (saved !== null) rotation = Number(saved);
+  else if (setting === "auto") rotation = innerWidth > innerHeight ? 90 : 0;  // screen hangs tall
+  else rotation = Number(setting);
+  applyRotation();
+  addEventListener("resize", applyRotation);
+}
+let rotTaps = [];
+$("rotbtn").addEventListener("pointerdown", () => {
+  const now = Date.now();
+  rotTaps = rotTaps.filter((t) => now - t < 1200).concat(now);
+  if (rotTaps.length >= 3) {
+    rotTaps = [];
+    rotation = ROTATIONS[(ROTATIONS.indexOf(rotation) + 1) % ROTATIONS.length];
+    localStorage.setItem("rotation", rotation);
+    applyRotation();
+  }
+});
+// Turn a finger movement on the glass into a movement on the (maybe turned) page.
+function toPage(dx, dy) {
+  return { 0: [dx, dy], 90: [dy, -dx], 180: [-dx, -dy], 270: [-dy, dx] }[rotation];
+}
+
+// ---- Calendar touch: drag to scroll, pinch to zoom, A-/A+ buttons ----
 const agenda = $("agenda");
 let zoom = 1, lastTouch = Date.now();
 const setZoom = (z) => { zoom = Math.min(2.5, Math.max(0.7, z)); agenda.style.setProperty("--zoom", zoom); };
@@ -138,41 +180,48 @@ $("zoomIn").addEventListener("click", () => { setZoom(zoom + 0.2); lastTouch = D
 $("zoomOut").addEventListener("click", () => { setZoom(zoom - 0.2); lastTouch = Date.now(); });
 
 const pointers = new Map();
-let pinchStart = null, dragY = null;
+let pinchStart = null, last = null, velocity = 0;
 const gap = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
 agenda.addEventListener("pointerdown", (e) => {
+  agenda.setPointerCapture?.(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  lastTouch = Date.now();
-  if (pointers.size === 2) { pinchStart = { d: gap(), z: zoom }; dragY = null; }
-  else if (e.pointerType === "mouse") { dragY = e.clientY; }
+  lastTouch = Date.now(); velocity = 0;
+  if (pointers.size === 2) { pinchStart = { d: gap(), z: zoom }; last = null; }
+  else if (pointers.size === 1) { last = { x: e.clientX, y: e.clientY, t: Date.now() }; }
 });
 agenda.addEventListener("pointermove", (e) => {
   if (!pointers.has(e.pointerId)) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   lastTouch = Date.now();
-  if (pinchStart && pointers.size === 2) setZoom(pinchStart.z * gap() / pinchStart.d);
-  else if (dragY !== null) { agenda.scrollTop -= e.clientY - dragY; dragY = e.clientY; }
+  if (pinchStart && pointers.size === 2) { setZoom(pinchStart.z * gap() / pinchStart.d); return; }
+  if (last) {
+    const [, dy] = toPage(e.clientX - last.x, e.clientY - last.y);
+    agenda.scrollTop -= dy;
+    const dt = Math.max(1, Date.now() - last.t);
+    velocity = -dy / dt;
+    last = { x: e.clientX, y: e.clientY, t: Date.now() };
+  }
 });
-const lift = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinchStart = null; if (!pointers.size) dragY = null; };
-["pointerup", "pointercancel", "pointerleave"].forEach((t) => agenda.addEventListener(t, lift));
-// Stop the browser from zooming the whole page; zoom only the calendar.
+const lift = (e) => {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchStart = null;
+  if (!pointers.size) {
+    last = null;
+    // a little momentum after a flick
+    const glide = () => { if (Math.abs(velocity) < 0.02) return; agenda.scrollTop += velocity * 16; velocity *= 0.94; requestAnimationFrame(glide); };
+    glide();
+  }
+};
+["pointerup", "pointercancel"].forEach((t) => agenda.addEventListener(t, lift));
+// Stop the browser from zooming the whole page; only the calendar zooms.
 document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
-agenda.addEventListener("touchstart", (e) => {
-  if (e.touches.length === 2) {
-    const [a, b] = e.touches; pinchStart = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: zoom };
-  }
-}, { passive: true });
-agenda.addEventListener("touchmove", (e) => {
-  if (e.touches.length === 2 && pinchStart) {
-    const [a, b] = e.touches; setZoom(pinchStart.z * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinchStart.d);
-  }
-}, { passive: true });
 // After 2 minutes untouched, go back to normal size and scroll to today.
 setInterval(() => { if (Date.now() - lastTouch > 120000) { setZoom(1); agenda.scrollTo({ top: 0, behavior: "smooth" }); } }, 10000);
 
 // ---- Start ----
 (async function start() {
   cfg = await getJSON("/api/config");
+  initRotation();
   tickClock(); setInterval(tickClock, 1000);
   loadWeather(); setInterval(loadWeather, 15 * 60000);
   loadEvents(); setInterval(loadEvents, 5 * 60000);

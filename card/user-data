@@ -1,0 +1,21 @@
+#cloud-config
+# Kitchen dashboard: first-boot setup for Raspberry Pi OS (Trixie).
+# Copy this file over the "user-data" file on the SD card's boot drive
+# AFTER Raspberry Pi Imager has written the card (Imager handles Wi-Fi).
+
+hostname: kitchen
+manage_etc_hosts: true
+timezone: America/Denver
+keyboard:
+  model: pc105
+  layout: us
+
+user:
+  name: kitchen
+  shell: /bin/bash
+  lock_passwd: false
+  plain_text_passwd: kitchen
+  sudo: ALL=(ALL) NOPASSWD:ALL
+
+runcmd:
+  - [bash, /boot/firmware/kitchen-dashboard/firstboot.sh]

@@ -93,7 +93,7 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/config":
             keys = ("latitude", "longitude", "units", "place_name",
-                    "photo_seconds", "night_start", "night_end", "clocks")
+                    "photo_seconds", "night_start", "night_end", "clocks", "rotate")
             return self.send_json({k: CONFIG.get(k) for k in keys})
         if path == "/api/events":
             return self.send_json(get_events())
