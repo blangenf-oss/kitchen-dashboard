@@ -108,8 +108,8 @@ body.portrait #forecast .day { font-size: calc(2.3 * var(--vw)); }
 body.portrait #forecast .icon { font-size: calc(3.6 * var(--vw)); margin: 0; }
 body.portrait #forecast .temps { font-size: calc(2.5 * var(--vw)); }
 body.portrait #forecast .rain { font-size: calc(2 * var(--vw)); }
-body.portrait .dayhead { font-size: calc(var(--zoom) * (3 * var(--vw))); margin: calc(2.2 * var(--vw)) 0 calc(0.8 * var(--vw)); }
-body.portrait .event { font-size: calc(var(--zoom) * (3.6 * var(--vw))); padding: calc(1 * var(--vw)) 0 calc(1 * var(--vw)) calc(1.5 * var(--vw)); border-left-width: calc(0.8 * var(--vw)); gap: calc(2 * var(--vw)); }
+body.portrait .dayhead { font-size: calc(var(--zoom) * (2.2 * var(--vw))); margin: calc(2.2 * var(--vw)) 0 calc(0.8 * var(--vw)); }
+body.portrait .event { font-size: calc(var(--zoom) * (2.6 * var(--vw))); padding: calc(1 * var(--vw)) 0 calc(1 * var(--vw)) calc(1.5 * var(--vw)); border-left-width: calc(0.8 * var(--vw)); gap: calc(2 * var(--vw)); }
 body.portrait .empty { font-size: calc(3.2 * var(--vw)); }
 
 

@@ -175,7 +175,7 @@ function toPage(dx, dy) {
 // ---- Calendar touch: drag to scroll, pinch to zoom, A-/A+ buttons ----
 const agenda = $("agenda");
 let zoom = 1, lastTouch = Date.now();
-const setZoom = (z) => { zoom = Math.min(2.5, Math.max(0.7, z)); agenda.style.setProperty("--zoom", zoom); };
+const setZoom = (z) => { zoom = Math.min(3, Math.max(0.6, z)); agenda.style.setProperty("--zoom", zoom); };
 $("zoomIn").addEventListener("click", () => { setZoom(zoom + 0.2); lastTouch = Date.now(); });
 $("zoomOut").addEventListener("click", () => { setZoom(zoom - 0.2); lastTouch = Date.now(); });
 
