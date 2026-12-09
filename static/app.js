@@ -343,3 +343,11 @@ $("applebox").addEventListener("click", async (e) => {
   // Reload the whole page once a day at 3 AM to pick up any updates.
   setInterval(() => { const n = new Date(); if (n.getHours() === 3 && n.getMinutes() === 0) location.reload(); }, 60000);
 })();
+
+// ---- Keep the screen awake: ask the browser for a "screen wake lock" ----
+async function keepAwake() {
+  try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch (e) {}
+}
+keepAwake();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) keepAwake(); });
+setInterval(keepAwake, 10 * 60 * 1000);

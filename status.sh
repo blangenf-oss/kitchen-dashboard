@@ -12,4 +12,6 @@ OUT=/boot/firmware/kitchen-status.txt
   echo "--- autologin";      grep -rh "autologin-user\|user-session\|autologin-session" /etc/lightdm/ 2>/dev/null
   echo "--- autostart files"; ls -la /home/kitchen/.config/labwc/ /home/kitchen/.config/autostart/ 2>&1
   echo "--- session types";  ls /usr/share/wayland-sessions/ /usr/share/xsessions/ 2>&1
+  echo "--- screen sleep";   (pgrep -a swayidle && echo "WARNING: idle timer running") || echo "no idle timer (screen stays on)"
+  grep -H swayidle /home/kitchen/.config/labwc/autostart /etc/xdg/labwc/autostart 2>/dev/null
 } > "$OUT" 2>&1

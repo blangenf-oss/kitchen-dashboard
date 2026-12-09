@@ -29,6 +29,15 @@ X-GNOME-Autostart-enabled=true
 DESK
 chown -R $U:$U "$HOME_DIR/.config"
 
+# Never blank, sleep or lock the screen. On this desktop the only idle timer is a
+# "swayidle" line in an autostart file; remove it wherever it appears, every boot.
+for f in "$HOME_DIR/.config/labwc/autostart" /etc/xdg/labwc/autostart /etc/xdg/labwc-greeter/autostart; do
+  [ -f "$f" ] && sed -i '/swayidle/d' "$f"
+done
+# Also stop the text console from blanking (adds consoleblank=0 once).
+CMD=/boot/firmware/cmdline.txt
+[ -f "$CMD" ] && ! grep -q consoleblank "$CMD" && sed -i '1 s/$/ consoleblank=0/' "$CMD"
+
 # Health report on the SD card 3 minutes after start (once per boot).
 systemd-run --on-active=180 --unit=kitchen-status --collect bash "$APP/status.sh" >/dev/null 2>&1 || true
 exit 0
