@@ -149,3 +149,5 @@ body.portrait .dayhead:first-child { margin-top: 0; }
 #midrow #calwrap, .list, body.portrait #photo { border-radius: calc(2.2 * var(--vmin)); }
 #now small { color: var(--headmuted) !important; }
 #updprob { position: absolute; left: 0; right: 0; bottom: 0; z-index: 29; background: #5a2a3a; color: #fff; padding: calc(1.2 * var(--vmin)); font-size: calc(2.2 * var(--vmin)); }
+.wxsvg { width: 1.25em; height: 1.25em; display: inline-block; vertical-align: middle; }
+#forecast .wxsvg { width: 1.6em; height: 1.6em; }

@@ -2,20 +2,42 @@
 let cfg = {};
 const $ = (id) => document.getElementById(id);
 
-// Open-Meteo weather codes -> [emoji, words]
-const WX = {
-  0: ["☀️", "Clear"], 1: ["🌤️", "Mostly clear"], 2: ["⛅", "Partly cloudy"], 3: ["☁️", "Cloudy"],
-  45: ["🌫️", "Fog"], 48: ["🌫️", "Freezing fog"],
-  51: ["🌦️", "Light drizzle"], 53: ["🌦️", "Drizzle"], 55: ["🌧️", "Heavy drizzle"],
-  56: ["🌧️", "Freezing drizzle"], 57: ["🌧️", "Freezing drizzle"],
-  61: ["🌦️", "Light rain"], 63: ["🌧️", "Rain"], 65: ["🌧️", "Heavy rain"],
-  66: ["🌧️", "Freezing rain"], 67: ["🌧️", "Freezing rain"],
-  71: ["🌨️", "Light snow"], 73: ["🌨️", "Snow"], 75: ["❄️", "Heavy snow"], 77: ["🌨️", "Snow grains"],
-  80: ["🌦️", "Showers"], 81: ["🌧️", "Showers"], 82: ["⛈️", "Heavy showers"],
-  85: ["🌨️", "Snow showers"], 86: ["❄️", "Snow showers"],
-  95: ["⛈️", "Thunderstorm"], 96: ["⛈️", "Thunderstorm, hail"], 99: ["⛈️", "Thunderstorm, hail"],
+// Weather pictures, drawn here (no emoji font needed on the Pi).
+const SUN = (cx, cy, r) => `<g stroke="#e0a21b" stroke-width="2.2" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a => {
+  const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180);
+  return `<line x1="${cx + c * (r + 3)}" y1="${cy + s * (r + 3)}" x2="${cx + c * (r + 7)}" y2="${cy + s * (r + 7)}"/>`; }).join("")}</g>
+  <circle cx="${cx}" cy="${cy}" r="${r}" fill="#f7c948" stroke="#e0a21b" stroke-width="1.5"/>`;
+const CLOUD = (dark) => `<path d="M13 37h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 8.5 8.5 0 0 0-1 18z" fill="${dark ? "#c9b3bb" : "#fbeff0"}" stroke="#3d1f2a" stroke-width="1.8" stroke-linejoin="round"/>`;
+const DROPS = (n) => `<g stroke="#2f62a8" stroke-width="2.4" stroke-linecap="round">${[16, 24, 32].slice(0, n).map(x => `<line x1="${x}" y1="41" x2="${x - 2}" y2="46"/>`).join("")}</g>`;
+const FLAKES = `<g fill="#ffffff" stroke="#3d1f2a" stroke-width="1">${[16, 24, 32].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 45 : 42}" r="3"/>`).join("")}</g>`;
+const BOLT = `<path d="M26 33l-7 9h6l-4 7 10-11h-6l4-5z" fill="#f7c948" stroke="#b5800f" stroke-width="1"/>`;
+const FOG = `<g stroke="#3d1f2a" stroke-width="2.2" stroke-linecap="round" opacity=".7"><line x1="9" y1="41" x2="39" y2="41"/><line x1="13" y1="46" x2="35" y2="46"/></g>`;
+const svg = (inner) => `<svg viewBox="0 0 48 48" class="wxsvg" aria-hidden="true">${inner}</svg>`;
+const PIC = {
+  sun: svg(SUN(24, 24, 9)),
+  partsun: svg(SUN(31, 17, 7) + CLOUD()),
+  cloud: svg(CLOUD(true)),
+  fog: svg(CLOUD(true) + FOG),
+  drizzle: svg(SUN(33, 14, 6) + CLOUD() + DROPS(2)),
+  rain: svg(CLOUD(true) + DROPS(3)),
+  snow: svg(CLOUD() + FLAKES),
+  storm: svg(CLOUD(true) + BOLT),
+  unknown: svg(CLOUD()),
 };
-const wx = (code) => WX[code] || ["❔", ""];
+// Open-Meteo weather codes -> [picture, words]
+const WX = {
+  0: ["sun", "Clear"], 1: ["partsun", "Mostly clear"], 2: ["partsun", "Partly cloudy"], 3: ["cloud", "Cloudy"],
+  45: ["fog", "Fog"], 48: ["fog", "Freezing fog"],
+  51: ["drizzle", "Light drizzle"], 53: ["drizzle", "Drizzle"], 55: ["rain", "Heavy drizzle"],
+  56: ["rain", "Freezing drizzle"], 57: ["rain", "Freezing drizzle"],
+  61: ["drizzle", "Light rain"], 63: ["rain", "Rain"], 65: ["rain", "Heavy rain"],
+  66: ["rain", "Freezing rain"], 67: ["rain", "Freezing rain"],
+  71: ["snow", "Light snow"], 73: ["snow", "Snow"], 75: ["snow", "Heavy snow"], 77: ["snow", "Snow grains"],
+  80: ["drizzle", "Showers"], 81: ["rain", "Showers"], 82: ["storm", "Heavy showers"],
+  85: ["snow", "Snow showers"], 86: ["snow", "Snow showers"],
+  95: ["storm", "Thunderstorm"], 96: ["storm", "Thunderstorm, hail"], 99: ["storm", "Thunderstorm, hail"],
+};
+const wx = (code) => { const [k, words] = WX[code] || ["unknown", ""]; return [PIC[k], words]; };
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const localDay = (d) => d.toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
