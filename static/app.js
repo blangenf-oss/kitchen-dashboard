@@ -39,6 +39,16 @@ const WX = {
 };
 const wx = (code) => { const [k, words] = WX[code] || ["unknown", ""]; return [PIC[k], words]; };
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// "7:00 – 8:30 PM", "11:00 AM – 1:00 PM", or "10:00 PM – Sat 1:00 AM". Start time alone if no end.
+function timeRange(start, end) {
+  const t = (d) => d.toLocaleTimeString("en-US", { hour12: true, hour: "numeric", minute: "2-digit" });
+  const s = new Date(start), e = end ? new Date(end) : null;
+  if (!e || isNaN(e) || e <= s) return t(s);
+  if (localDay(e) !== localDay(s))
+    return `${t(s)} – ${e.toLocaleDateString("en-US", { weekday: "short" })} ${t(e)}`;
+  const [ts, te] = [t(s), t(e)];
+  return ts.slice(-2) === te.slice(-2) ? `${ts.slice(0, -3)} – ${te}` : `${ts} – ${te}`;
+}
 const localDay = (d) => d.toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
 async function getJSON(url) {
@@ -115,8 +125,7 @@ async function loadEvents() {
     const label = key === today ? "Today" : key === tomorrow ? "Tomorrow"
       : new Date(key + "T12:00").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
     const items = byDay[key].map((ev) => {
-      const time = ev.all_day ? "All day"
-        : new Date(ev.start).toLocaleTimeString("en-US", { hour12: true, hour: "numeric", minute: "2-digit" });
+      const time = ev.all_day ? "All day" : timeRange(ev.start, ev.end);
       return `<div class="event" style="--c:${esc(ev.color)}"><span class="time">${time}</span><span>${esc(ev.title)}</span></div>`;
     }).join("");
     return `<div class="dayhead${key === today ? " today" : ""}">${label}</div>${items}`;
