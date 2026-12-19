@@ -9,6 +9,7 @@ CONF=$HOME/.config/go-librespot
 NAME=$(cd "$(dirname "$0")" && python3 -c 'import settings; print(settings.load_config()[0].get("spotify_name") or "Kitchen")' 2>/dev/null)
 NAME=${NAME:-Kitchen}
 mkdir -p "$CONF"
+export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"   # the desktop sound system (PipeWire)
 
 # Sound goes through the desktop's sound system, so wait until it is up.
 for i in $(seq 1 60); do [ -S "$XDG_RUNTIME_DIR/pulse/native" ] && break; sleep 2; done
