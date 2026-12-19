@@ -34,6 +34,30 @@
     <section id="photo">
       <img id="photoA" alt="">
       <img id="photoB" alt="">
+      <!-- Spotify: control pane takes over the photo spot while music plays -->
+      <div id="music" hidden>
+        <div class="art"></div>
+        <div class="shade"></div>
+        <div class="top"><span class="where"></span><button class="pick" data-act="picker" aria-label="Playlists"></button></div>
+        <div class="info"><div class="title"></div><div class="artist"></div><div class="from"></div>
+          <div class="prog"><span class="pos"></span><div class="bar"><div class="fill"></div></div><span class="len"></span></div>
+        </div>
+        <div class="ctl">
+          <button data-act="prev" aria-label="Back"></button>
+          <button data-act="play" class="big" aria-label="Play or pause"></button>
+          <button data-act="next" aria-label="Skip"></button>
+        </div>
+        <div class="vol">
+          <button data-act="voldown" aria-label="Quieter"></button>
+          <div class="bar"><div class="fill"></div></div>
+          <button data-act="volup" aria-label="Louder"></button>
+        </div>
+      </div>
+      <button id="musicbtn" data-act="picker" aria-label="Music"></button>
+      <div id="picker" hidden>
+        <div class="head"><span>Play a playlist</span><button data-act="close" aria-label="Close"></button></div>
+        <div class="grid"></div>
+      </div>
     </section>
   </main>
   <div id="night" hidden></div>
@@ -45,5 +69,6 @@
   <div id="rotbtn"></div>
   </div>
   <script src="app.js"></script>
+  <script src="spotify.js"></script>
 </body>
 </html>
