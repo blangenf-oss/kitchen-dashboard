@@ -5,15 +5,30 @@
 CARD=/boot/firmware/kitchen-dashboard
 # Make sure Wi-Fi is switched on.
 rfkill unblock wifi 2>/dev/null; command -v nmcli >/dev/null && nmcli radio wifi on 2>/dev/null
+# The router offers WPA2+WPA3; this Pi's Wi-Fi fails to join with WPA3 ("association took
+# too long"). Make a copy of each saved Wi-Fi network that uses WPA2 only, same name and password.
+if command -v nmcli >/dev/null && ! nmcli -t -f NAME connection show | grep -qx kitchen-wpa2; then
+  for C in $(nmcli -t -f NAME,TYPE connection show | awk -F: '$2=="802-11-wireless"{print $1}' | grep -v '^kitchen-'); do
+    SSID=$(nmcli -s -g 802-11-wireless.ssid connection show "$C" 2>/dev/null)
+    PSK=$(nmcli -s -g 802-11-wireless-security.psk connection show "$C" 2>/dev/null)
+    [ -n "$SSID" ] && [ -n "$PSK" ] || continue
+    nmcli connection add type wifi con-name kitchen-wpa2 ifname wlan0 ssid "$SSID" \
+      wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PSK" wifi-sec.pmf disable \
+      connection.autoconnect yes connection.autoconnect-priority 20 >/dev/null 2>&1 && break
+  done
+fi
+if command -v nmcli >/dev/null && ! nmcli -t -f STATE general | grep -q '^connected'; then
+  for i in 1 2 3; do nmcli connection up kitchen-wpa2 >/dev/null 2>&1 && break; sleep 5; done
+fi
 # New Wi-Fi: if wifi.txt is on the card (line 1 = Wi-Fi name, line 2 = password), join it,
 # remember it, and delete the file so the password doesn't stay on the card.
 WIFI=/boot/firmware/wifi.txt
 if [ -f "$WIFI" ] && command -v nmcli >/dev/null; then
   SSID=$(sed -n 1p "$WIFI" | sed 's/^\xEF\xBB\xBF//' | tr -d '\r'); PASS=$(sed -n 2p "$WIFI" | tr -d '\r')
-  if [ -n "$SSID" ] && [ "$SSID" != "XXX Wi-Fi name XXX" ]; then
+  if [ -n "$SSID" ] && [ -n "$PASS" ] && ! echo "$SSID$PASS" | grep -q XXX; then
     nmcli connection delete kitchen-wifi >/dev/null 2>&1
     nmcli connection add type wifi con-name kitchen-wifi ifname wlan0 ssid "$SSID" \
-      wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PASS" connection.autoconnect yes connection.autoconnect-priority 10 >/dev/null 2>&1
+      wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PASS" wifi-sec.pmf disable connection.autoconnect yes connection.autoconnect-priority 10 >/dev/null 2>&1
     for i in 1 2 3 4 5 6; do nmcli connection up kitchen-wifi >/dev/null 2>&1 && break; sleep 5; done
     if nmcli -t -f GENERAL.STATE connection show kitchen-wifi 2>/dev/null | grep -q activated; then
       echo "$(date '+%Y-%m-%d %H:%M') Joined Wi-Fi $SSID." >> /boot/firmware/kitchen-wifi-log.txt; rm -f "$WIFI"
@@ -93,11 +108,8 @@ fi
 # and run it as a service. Turned off again when the setting goes away.
 SPOT=$(cd "$APP" && python3 -c 'import settings; print("yes" if settings.load_config()[0].get("spotify_speaker") else "no")' 2>/dev/null)
 if [ "$SPOT" = yes ]; then
-  if [ ! -x /opt/go-librespot/go-librespot ]; then
-    mkdir -p /opt/go-librespot
-    curl -sfL -m 300 https://github.com/devgianlu/go-librespot/releases/latest/download/go-librespot_linux_arm64.tar.gz \
-      | tar -xz -C /opt/go-librespot go-librespot || rm -f /opt/go-librespot/go-librespot
-  fi
+  for i in $(seq 1 30); do getent hosts github.com >/dev/null && break; sleep 2; done
+  bash "$APP/install-spotify.sh" || true
   UID_K=$(id -u $U)
   loginctl enable-linger $U 2>/dev/null
   CHANGED=
@@ -109,6 +121,7 @@ After=network-online.target
 User=$U
 Environment=XDG_RUNTIME_DIR=/run/user/$UID_K
 Environment=HOME=$HOME_DIR
+ExecStartPre=+/bin/bash $APP/install-spotify.sh
 ExecStart=/bin/bash $APP/spotify.sh
 Restart=always
 RestartSec=10
