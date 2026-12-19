@@ -24,4 +24,10 @@ OUT=/boot/firmware/kitchen-status.txt
   echo "--- reach";          ping -c 2 -W 3 8.8.8.8 2>&1 | tail -2; getent hosts github.com || echo "github.com: name lookup FAILED"
   echo "--- wifi log";       journalctl -b -u NetworkManager --no-pager -n 25 2>&1
   echo "--- spotify";        systemctl status kitchen-spotify kitchen-bt --no-pager 2>&1 | head -20
+  echo "--- spotify log";    journalctl -b -u kitchen-spotify -u kitchen-bt --no-pager -n 60 2>&1
+  echo "--- spotify files";  ls -la /opt/go-librespot/ /home/kitchen/.config/go-librespot/ 2>&1
+  echo "--- spotify api";    curl -s -m 5 http://localhost:3678/status 2>&1 | head -c 400; echo
+  echo "--- sound";          sudo -u kitchen XDG_RUNTIME_DIR=/run/user/1000 pactl list short sinks 2>&1; ls -la /run/user/1000/pulse/ 2>&1
+  echo "--- bluetooth";      bluetoothctl devices 2>&1; bluetoothctl show 2>&1 | head -8
+  echo "--- mdns";           systemctl is-active avahi-daemon 2>&1; avahi-browse -tpr _spotify-connect._tcp 2>&1 | head -5
 } > "$OUT" 2>&1
