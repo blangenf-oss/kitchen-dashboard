@@ -192,6 +192,12 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(HERE / "static"), **kwargs)
 
+    def end_headers(self):
+        # Never let the browser keep an old copy of the page: always ask the helper.
+        if "Cache-Control" not in "".join(h.decode("latin-1") for h in getattr(self, "_headers_buffer", [])):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def send_json(self, data):
         body = json.dumps(data).encode()
         self.send_response(200)

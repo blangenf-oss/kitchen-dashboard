@@ -11,6 +11,8 @@ mkdir -p "$APP"
 OLDREQ=$(cat "$APP/requirements.txt" 2>/dev/null)
 rsync -a --delete --exclude venv/ --exclude photos/ --exclude state/ --exclude __pycache__/ "$CARD/" "$APP/"
 mkdir -p "$APP/photos"
+# Clear the browser's saved copies so a new version always shows (the browser starts after this).
+rm -rf "$HOME_DIR/.cache/chromium"
 chown -R $U:$U "$APP"
 if [ ! -x "$APP/venv/bin/python" ] || [ "$OLDREQ" != "$(cat "$APP/requirements.txt")" ]; then
   sudo -u $U python3 -m venv "$APP/venv"
