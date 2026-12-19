@@ -57,3 +57,7 @@ body:not(.idle) #howto { display: none; }
 body.idle #art { width: calc(40 * var(--vmin)); }
 
 #rotbtn { position: absolute; top: 0; left: 0; width: calc(12 * var(--vmin)); height: calc(12 * var(--vmin)); z-index: 20; }
+#pair { margin-top: calc(3 * var(--vmin)); padding: calc(2.5 * var(--vmin)); border-radius: calc(2 * var(--vmin));
+  background: #e0b44f22; border: 2px solid var(--gold); text-align: center; font-size: calc(3.8 * var(--vmin)); }
+#paircode { display: block; font-family: "Fraunces", serif; font-size: calc(9 * var(--vmin)); color: var(--gold); letter-spacing: 0.08em; }
+body.pairing #art { display: none; }

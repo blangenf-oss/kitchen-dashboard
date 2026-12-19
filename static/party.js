@@ -76,6 +76,9 @@ async function loadStatus() {
   try { r = await (await fetch("/api/spotify/status", { cache: "no-store" })).json(); } catch (e) { return; }
   st = r.status; fetchedAt = Date.now();
   $("nospeaker").hidden = r.speaker;
+  $("pair").hidden = !(r.pair && r.pair.code);
+  document.body.classList.toggle("pairing", !$("pair").hidden);
+  if (r.pair && r.pair.code) $("paircode").textContent = r.pair.code;
   const t = st && !st.stopped && st.track;
   document.body.classList.toggle("idle", !t);
   if (!t) { setCover(""); return; }

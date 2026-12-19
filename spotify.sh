@@ -43,9 +43,7 @@ audio_backend: $SOUND
 zeroconf_enabled: true
 zeroconf_backend: $MDNS
 credentials:
-  type: zeroconf
-  zeroconf:
-    persist_credentials: true
+  type: device_auth
 server:
   enabled: true
   address: localhost
