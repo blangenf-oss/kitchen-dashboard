@@ -3,6 +3,25 @@
 # card's boot drive into the Pi's home folder and makes sure the kiosk starts at login.
 # To update: put a new kitchen-dashboard folder on the card and restart the Pi.
 CARD=/boot/firmware/kitchen-dashboard
+# New Wi-Fi: if wifi.txt is on the card (line 1 = Wi-Fi name, line 2 = password), join it,
+# remember it, and delete the file so the password doesn't stay on the card.
+WIFI=/boot/firmware/wifi.txt
+if [ -f "$WIFI" ] && command -v nmcli >/dev/null; then
+  SSID=$(sed -n 1p "$WIFI" | sed 's/^\xEF\xBB\xBF//' | tr -d '\r'); PASS=$(sed -n 2p "$WIFI" | tr -d '\r')
+  if [ -n "$SSID" ] && [ "$SSID" != "XXX Wi-Fi name XXX" ]; then
+    nmcli connection delete kitchen-wifi >/dev/null 2>&1
+    nmcli connection add type wifi con-name kitchen-wifi ifname wlan0 ssid "$SSID" \
+      wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PASS" connection.autoconnect yes connection.autoconnect-priority 10 >/dev/null 2>&1
+    for i in 1 2 3 4 5 6; do nmcli connection up kitchen-wifi >/dev/null 2>&1 && break; sleep 5; done
+    if nmcli -t -f GENERAL.STATE connection show kitchen-wifi 2>/dev/null | grep -q activated; then
+      echo "$(date '+%Y-%m-%d %H:%M') Joined Wi-Fi $SSID." >> /boot/firmware/kitchen-wifi-log.txt; rm -f "$WIFI"
+    else
+      echo "$(date '+%Y-%m-%d %H:%M') Could not join Wi-Fi $SSID (check the name and password in wifi.txt)." >> /boot/firmware/kitchen-wifi-log.txt
+    fi
+    # Give the network a moment to come up before anything below needs it.
+    for i in $(seq 1 15); do getent hosts github.com >/dev/null && break; sleep 2; done
+  fi
+fi
 U=kitchen
 HOME_DIR=/home/$U
 APP=$HOME_DIR/kitchen-dashboard
