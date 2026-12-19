@@ -3,6 +3,8 @@
 # card's boot drive into the Pi's home folder and makes sure the kiosk starts at login.
 # To update: put a new kitchen-dashboard folder on the card and restart the Pi.
 CARD=/boot/firmware/kitchen-dashboard
+# Make sure Wi-Fi is switched on.
+rfkill unblock wifi 2>/dev/null; command -v nmcli >/dev/null && nmcli radio wifi on 2>/dev/null
 # New Wi-Fi: if wifi.txt is on the card (line 1 = Wi-Fi name, line 2 = password), join it,
 # remember it, and delete the file so the password doesn't stay on the card.
 WIFI=/boot/firmware/wifi.txt
