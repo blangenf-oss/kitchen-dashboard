@@ -173,6 +173,8 @@ WantedBy=multi-user.target"
   systemctl start --no-block kitchen-spotify.service   # already running: music carries on
 elif [ -f /etc/systemd/system/kitchen-spotify.service ]; then
   systemctl disable --now kitchen-spotify.service kitchen-bt.service >/dev/null 2>&1
+  # Let go of the Bluetooth speaker so a phone can use it.
+  for M in $(bluetoothctl devices Connected 2>/dev/null | awk '{print $2}'); do bluetoothctl disconnect "$M" >/dev/null 2>&1; done
 fi
 
 # Health report on the SD card 3 minutes after start, then every 10 minutes.
