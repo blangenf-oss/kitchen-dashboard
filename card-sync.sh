@@ -3,59 +3,68 @@
 # card's boot drive into the Pi's home folder and makes sure the kiosk starts at login.
 # To update: put a new kitchen-dashboard folder on the card and restart the Pi.
 CARD=/boot/firmware/kitchen-dashboard
-# Make sure Wi-Fi is switched on.
+U=kitchen
+HOME_DIR=/home/$U
+APP=$HOME_DIR/kitchen-dashboard
+NOTE=/boot/firmware/kitchen-wifi-log.txt
+note() { echo "$(date '+%Y-%m-%d %H:%M') $*" >> "$NOTE"; }
+
+# ---- Wi-Fi ----
+# Make sure Wi-Fi is switched on, and turn off Wi-Fi power saving: on the Pi it makes the
+# connection drop and fail to rejoin.
 rfkill unblock wifi 2>/dev/null; command -v nmcli >/dev/null && nmcli radio wifi on 2>/dev/null
-# Remote login (SSH, home network only). Put ssh.txt on the card with the new password for
-# user "kitchen" on line 1: it sets the password, turns SSH on, and deletes the file.
-SSHF=/boot/firmware/ssh.txt
-if [ -f "$SSHF" ]; then
-  PW=$(sed -n 1p "$SSHF" | sed 's/^\xEF\xBB\xBF//' | tr -d '\r')
-  if [ -n "$PW" ] && ! echo "$PW" | grep -q XXX; then
-    echo "$U:$PW" | chpasswd && rm -f "$SSHF"
-    mkdir -p /etc/ssh/sshd_config.d
-    printf 'PasswordAuthentication yes\nPermitRootLogin no\n' > /etc/ssh/sshd_config.d/kitchen.conf
-    systemctl enable ssh >/dev/null 2>&1; systemctl restart ssh
-    echo "$(date '+%Y-%m-%d %H:%M') SSH turned on for user $U ($(hostname))." >> /boot/firmware/kitchen-wifi-log.txt
+PS=/etc/NetworkManager/conf.d/kitchen-wifi-powersave.conf
+if [ "$(cat $PS 2>/dev/null)" != "$(printf '[connection]\nwifi.powersave = 2')" ]; then
+  mkdir -p /etc/NetworkManager/conf.d; printf '[connection]\nwifi.powersave = 2\n' > $PS
+  nmcli general reload conf >/dev/null 2>&1
+fi
+command -v iw >/dev/null && iw dev wlan0 set power_save off 2>/dev/null
+# Known Pi Wi-Fi problem (brcmfmac driver): joins to whole-house / mesh Wi-Fi that offers WPA3
+# fail or drop. Community workaround: let the Pi, not the Wi-Fi chip, handle roaming (roamoff=1)
+# and don't use WPA3-SAE in the chip (feature_disable=0x82000). Takes effect when the Wi-Fi
+# driver loads; if we're offline right now, reload it so it applies immediately.
+MOD=/etc/modprobe.d/kitchen-brcmfmac.conf
+WANT='options brcmfmac roamoff=1 feature_disable=0x82000'
+if [ "$(cat $MOD 2>/dev/null)" != "$WANT" ]; then
+  echo "$WANT" > $MOD; note "Wi-Fi driver settings applied (roamoff=1 feature_disable=0x82000)."
+  if ! nmcli -t -f STATE general 2>/dev/null | grep -q '^connected'; then
+    modprobe -r brcmfmac_wcc brcmfmac 2>/dev/null; sleep 2; modprobe brcmfmac; sleep 10
   fi
 fi
+# Remove the extra Wi-Fi entries added on 2026-12-19; they competed with the working one.
+for C in kitchen-wpa2 kitchen-wifi; do nmcli connection delete "$C" >/dev/null 2>&1 && note "Removed extra Wi-Fi entry $C."; done
 
-# The router offers WPA2+WPA3; this Pi's Wi-Fi fails to join with WPA3 ("association took
-# too long"). Make a copy of each saved Wi-Fi network that uses WPA2 only, same name and password.
-if command -v nmcli >/dev/null && ! nmcli -t -f NAME connection show | grep -qx kitchen-wpa2; then
-  for C in $(nmcli -t -f NAME,TYPE connection show | awk -F: '$2=="802-11-wireless"{print $1}' | grep -v '^kitchen-'); do
-    SSID=$(nmcli -s -g 802-11-wireless.ssid connection show "$C" 2>/dev/null)
-    PSK=$(nmcli -s -g 802-11-wireless-security.psk connection show "$C" 2>/dev/null)
-    [ -n "$SSID" ] && [ -n "$PSK" ] || continue
-    nmcli connection add type wifi con-name kitchen-wpa2 ifname wlan0 ssid "$SSID" \
-      wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PSK" wifi-sec.pmf disable \
-      connection.autoconnect yes connection.autoconnect-priority 20 >/dev/null 2>&1 && break
-  done
-fi
-if command -v nmcli >/dev/null && ! nmcli -t -f STATE general | grep -q '^connected'; then
-  for i in 1 2 3; do nmcli connection up kitchen-wpa2 >/dev/null 2>&1 && break; sleep 5; done
-fi
-# New Wi-Fi: if wifi.txt is on the card (line 1 = Wi-Fi name, line 2 = password), join it,
-# remember it, and delete the file so the password doesn't stay on the card.
+# New Wi-Fi (only if the network ever changes): wifi.txt on the card, line 1 = Wi-Fi name,
+# line 2 = password. Joins it, remembers it, and deletes the file.
 WIFI=/boot/firmware/wifi.txt
 if [ -f "$WIFI" ] && command -v nmcli >/dev/null; then
   SSID=$(sed -n 1p "$WIFI" | sed 's/^\xEF\xBB\xBF//' | tr -d '\r'); PASS=$(sed -n 2p "$WIFI" | tr -d '\r')
   if [ -n "$SSID" ] && [ -n "$PASS" ] && ! echo "$SSID$PASS" | grep -q XXX; then
-    nmcli connection delete kitchen-wifi >/dev/null 2>&1
     nmcli connection add type wifi con-name kitchen-wifi ifname wlan0 ssid "$SSID" \
-      wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PASS" wifi-sec.pmf disable connection.autoconnect yes connection.autoconnect-priority 10 >/dev/null 2>&1
-    for i in 1 2 3 4 5 6; do nmcli connection up kitchen-wifi >/dev/null 2>&1 && break; sleep 5; done
-    if nmcli -t -f GENERAL.STATE connection show kitchen-wifi 2>/dev/null | grep -q activated; then
-      echo "$(date '+%Y-%m-%d %H:%M') Joined Wi-Fi $SSID." >> /boot/firmware/kitchen-wifi-log.txt; rm -f "$WIFI"
-    else
-      echo "$(date '+%Y-%m-%d %H:%M') Could not join Wi-Fi $SSID (check the name and password in wifi.txt)." >> /boot/firmware/kitchen-wifi-log.txt
-    fi
-    # Give the network a moment to come up before anything below needs it.
-    for i in $(seq 1 15); do getent hosts github.com >/dev/null && break; sleep 2; done
+      wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PASS" connection.autoconnect yes >/dev/null 2>&1
+    if nmcli connection up kitchen-wifi >/dev/null 2>&1; then note "Joined Wi-Fi $SSID."; rm -f "$WIFI"
+    else note "Could not join Wi-Fi $SSID (check wifi.txt)."; nmcli connection delete kitchen-wifi >/dev/null 2>&1; fi
   fi
 fi
-U=kitchen
-HOME_DIR=/home/$U
-APP=$HOME_DIR/kitchen-dashboard
+
+# ---- Remote login (SSH, home network only) ----
+# ssh.txt on the card, line 1 = new password for user "kitchen". Sets it, turns SSH on,
+# deletes the file, and notes the result in kitchen-wifi-log.txt.
+SSHF=/boot/firmware/ssh.txt
+if [ -f "$SSHF" ]; then
+  PW=$(sed -n 1p "$SSHF" | sed 's/^\xEF\xBB\xBF//' | tr -d '\r')
+  if [ -n "$PW" ] && ! echo "$PW" | grep -q XXX; then
+    if printf '%s:%s\n' "$U" "$PW" | chpasswd; then
+      mkdir -p /etc/ssh/sshd_config.d
+      printf 'PasswordAuthentication yes\nPermitRootLogin no\n' > /etc/ssh/sshd_config.d/kitchen.conf
+      systemctl enable ssh >/dev/null 2>&1; systemctl restart ssh
+      note "Password for $U set (${#PW} characters) and remote login turned on. Log in as $U at $(hostname -I | awk '{print $1}')."
+      rm -f "$SSHF"
+    else
+      note "Could not set the password from ssh.txt."
+    fi
+  fi
+fi
 [ -d "$CARD" ] || exit 0
 mkdir -p "$APP"
 OLDREQ=$(cat "$APP/requirements.txt" 2>/dev/null)
@@ -160,6 +169,36 @@ elif [ -f /etc/systemd/system/kitchen-spotify.service ]; then
   systemctl disable --now kitchen-spotify.service kitchen-bt.service >/dev/null 2>&1
 fi
 
-# Health report on the SD card 3 minutes after start (once per boot).
-systemd-run --on-active=180 --unit=kitchen-status --collect bash "$APP/status.sh" >/dev/null 2>&1 || true
+# Health report on the SD card 3 minutes after start, then every 10 minutes.
+# Wi-Fi watchdog every 5 minutes: if the internet is gone, switch Wi-Fi off and on to rejoin.
+CHANGED=
+unit /etc/systemd/system/kitchen-status.service "[Unit]
+Description=Kitchen dashboard health report on the SD card
+[Service]
+Type=oneshot
+ExecStart=/bin/bash $APP/status.sh"
+unit /etc/systemd/system/kitchen-status.timer "[Unit]
+Description=Kitchen dashboard health report every 10 minutes
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=10min
+[Install]
+WantedBy=timers.target"
+unit /etc/systemd/system/kitchen-wifi-watch.service "[Unit]
+Description=Rejoin Wi-Fi if the internet is gone
+[Service]
+Type=oneshot
+ExecStart=/bin/bash $APP/wifi-watch.sh"
+unit /etc/systemd/system/kitchen-wifi-watch.timer "[Unit]
+Description=Check Wi-Fi every 5 minutes
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+[Install]
+WantedBy=timers.target"
+if [ -n "$CHANGED" ]; then
+  systemctl daemon-reload
+  systemctl enable kitchen-status.timer kitchen-wifi-watch.timer >/dev/null 2>&1
+  systemctl start --no-block kitchen-status.timer kitchen-wifi-watch.timer
+fi
 exit 0
