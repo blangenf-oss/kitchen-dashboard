@@ -19,28 +19,18 @@ if [ "$(cat $PS 2>/dev/null)" != "$(printf '[connection]\nwifi.powersave = 2')" 
   nmcli general reload conf >/dev/null 2>&1
 fi
 command -v iw >/dev/null && iw dev wlan0 set power_save off 2>/dev/null
-# Known Pi Wi-Fi problem (brcmfmac driver): joins to whole-house / mesh Wi-Fi that offers WPA3
-# fail or drop. Community workaround: let the Pi, not the Wi-Fi chip, handle roaming (roamoff=1)
-# and don't use WPA3-SAE in the chip (feature_disable=0x82000). Takes effect when the Wi-Fi
-# driver loads; if we're offline right now, reload it so it applies immediately.
-MOD=/etc/modprobe.d/kitchen-brcmfmac.conf
-WANT='options brcmfmac roamoff=1 feature_disable=0x82000'
-if [ "$(cat $MOD 2>/dev/null)" != "$WANT" ]; then
-  echo "$WANT" > $MOD; note "Wi-Fi driver settings applied (roamoff=1 feature_disable=0x82000)."
-  if ! nmcli -t -f STATE general 2>/dev/null | grep -q '^connected'; then
-    modprobe -r brcmfmac_wcc brcmfmac 2>/dev/null; sleep 2; modprobe brcmfmac; sleep 10
-  fi
+# Known Raspberry Pi OS Trixie problem (raspberrypi/linux#7634): on WPA2/WPA3 "transition"
+# Wi-Fi (what Xfinity gateways now use) the Pi tries WPA3-SAE, which its Wi-Fi chip can't finish,
+# so joins fail on and off. Fix confirmed there: stop the driver offering SAE (feature_disable
+# with the SAE_EXT bit, value depends on the kernel) and let the Pi handle roaming (roamoff=1).
+# Set on the kernel command line (cmdline.txt); takes effect at the next start.
+CMD=/boot/firmware/cmdline.txt
+KV=$(uname -r | cut -d. -f1,2)
+if [ "$(printf '%s\n6.18\n' "$KV" | sort -V | head -1)" = "6.18" ]; then FD=0x2282000; else FD=0x682000; fi
+if [ -f "$CMD" ] && ! grep -q "brcmfmac.feature_disable=$FD" "$CMD"; then
+  sed -i -E '1 s/ ?brcmfmac\.(feature_disable|roamoff)=[^ ]*//g; 1 s/$/ brcmfmac.roamoff=1 brcmfmac.feature_disable='"$FD"'/' "$CMD"
+  note "Wi-Fi fix set in cmdline.txt (feature_disable=$FD, kernel $KV); active from the next start."
 fi
-# Xfinity gateways now run "WPA2/WPA3 transition" security. The Pi's Wi-Fi chip can't do WPA3
-# (SAE) with the standard Wi-Fi software (RPi-Distro/firmware-nonfree#41), and the saved network
-# lists SAE as allowed, so joins fail on and off. Tell each saved network to use WPA2 only.
-for C in $(nmcli -t -f NAME,TYPE connection show 2>/dev/null | awk -F: '$2=="802-11-wireless"{print $1}'); do
-  KM=$(nmcli -g 802-11-wireless-security.key-mgmt connection show "$C" 2>/dev/null)
-  if [ -n "$KM" ] && [ "$KM" != "wpa-psk" ] && [ "$KM" != "none" ]; then
-    nmcli connection modify "$C" 802-11-wireless-security.key-mgmt wpa-psk >/dev/null 2>&1 \
-      && note "Wi-Fi '$C' set to WPA2 only (was $KM)."
-  fi
-done
 # Remove the extra Wi-Fi entries added on 2026-12-19; they competed with the working one.
 for C in kitchen-wpa2 kitchen-wifi; do nmcli connection delete "$C" >/dev/null 2>&1 && note "Removed extra Wi-Fi entry $C."; done
 
