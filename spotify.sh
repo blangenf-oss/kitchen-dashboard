@@ -13,11 +13,17 @@ mkdir -p "$CONF"
 # Sound goes through the desktop's sound system, so wait until it is up.
 for i in $(seq 1 60); do [ -S "$XDG_RUNTIME_DIR/pulse/native" ] && break; sleep 2; done
 
-# Prefer a USB speaker if one is plugged in (otherwise the screen's HDMI sound).
-if command -v pactl >/dev/null; then
-  USB=$(pactl list short sinks 2>/dev/null | awk '{print $2}' | grep -i usb | head -1)
-  [ -n "$USB" ] && pactl set-default-sink "$USB"
-fi
+# Pick the speaker: a Bluetooth speaker if connected, else a USB one, else the screen's
+# HDMI sound. Checked again every 20 seconds, so a speaker switched on later is used too.
+pick_speaker() {
+  command -v pactl >/dev/null || return
+  SINKS=$(pactl list short sinks 2>/dev/null | awk '{print $2}')
+  BEST=$(echo "$SINKS" | grep -i bluez | head -1)
+  [ -z "$BEST" ] && BEST=$(echo "$SINKS" | grep -i usb | head -1)
+  [ -n "$BEST" ] && [ "$(pactl get-default-sink 2>/dev/null)" != "$BEST" ] && pactl set-default-sink "$BEST"
+}
+pick_speaker
+( while sleep 20; do pick_speaker; done ) &
 
 # Use the Pi's own network-name service if it is running, else go-librespot's built-in one.
 MDNS=builtin

@@ -91,11 +91,23 @@ Restart=always
 RestartSec=10
 [Install]
 WantedBy=multi-user.target"
+  unit /etc/systemd/system/kitchen-bt.service "[Unit]
+Description=Kitchen Bluetooth speaker
+After=bluetooth.service
+[Service]
+ExecStart=/bin/bash $APP/bt-speaker.sh
+Restart=on-failure
+RestartSec=30
+[Install]
+WantedBy=multi-user.target"
   [ -n "$CHANGED" ] && systemctl daemon-reload
+  command -v pactl >/dev/null || apt-get install -y -q pulseaudio-utils >/dev/null 2>&1
+  systemctl enable kitchen-bt.service >/dev/null 2>&1
+  systemctl restart --no-block kitchen-bt.service
   systemctl enable kitchen-spotify.service >/dev/null 2>&1
   systemctl start --no-block kitchen-spotify.service   # already running: music carries on
 elif [ -f /etc/systemd/system/kitchen-spotify.service ]; then
-  systemctl disable --now kitchen-spotify.service >/dev/null 2>&1
+  systemctl disable --now kitchen-spotify.service kitchen-bt.service >/dev/null 2>&1
 fi
 
 # Health report on the SD card 3 minutes after start (once per boot).
