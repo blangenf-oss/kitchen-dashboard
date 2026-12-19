@@ -31,6 +31,16 @@ if [ "$(cat $MOD 2>/dev/null)" != "$WANT" ]; then
     modprobe -r brcmfmac_wcc brcmfmac 2>/dev/null; sleep 2; modprobe brcmfmac; sleep 10
   fi
 fi
+# Xfinity gateways now run "WPA2/WPA3 transition" security. The Pi's Wi-Fi chip can't do WPA3
+# (SAE) with the standard Wi-Fi software (RPi-Distro/firmware-nonfree#41), and the saved network
+# lists SAE as allowed, so joins fail on and off. Tell each saved network to use WPA2 only.
+for C in $(nmcli -t -f NAME,TYPE connection show 2>/dev/null | awk -F: '$2=="802-11-wireless"{print $1}'); do
+  KM=$(nmcli -g 802-11-wireless-security.key-mgmt connection show "$C" 2>/dev/null)
+  if [ -n "$KM" ] && [ "$KM" != "wpa-psk" ] && [ "$KM" != "none" ]; then
+    nmcli connection modify "$C" 802-11-wireless-security.key-mgmt wpa-psk >/dev/null 2>&1 \
+      && note "Wi-Fi '$C' set to WPA2 only (was $KM)."
+  fi
+done
 # Remove the extra Wi-Fi entries added on 2026-12-19; they competed with the working one.
 for C in kitchen-wpa2 kitchen-wifi; do nmcli connection delete "$C" >/dev/null 2>&1 && note "Removed extra Wi-Fi entry $C."; done
 
