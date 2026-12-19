@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Merry Christmas</title>
+  <link rel="stylesheet" href="party.css">
+</head>
+<body>
+  <div id="root">
+    <canvas id="snow"></canvas>
+    <header>
+      <div id="clock">--:--</div>
+      <h1>Merry Christmas</h1>
+      <div class="garland" aria-hidden="true">
+        <svg viewBox="0 0 120 20"><g fill="#2f7a4a"><ellipse cx="44" cy="10" rx="14" ry="5" transform="rotate(-18 44 10)"/><ellipse cx="76" cy="10" rx="14" ry="5" transform="rotate(18 76 10)"/></g>
+          <g fill="#c8303f"><circle cx="56" cy="12" r="4.5"/><circle cx="64" cy="12" r="4.5"/><circle cx="60" cy="6" r="4.5"/></g></svg>
+      </div>
+    </header>
+    <section id="music">
+      <div id="blur"></div>
+      <div id="art"><img id="cover" alt=""><div id="noart">♪</div></div>
+      <div id="playing">
+        <div id="title">Nothing playing yet</div>
+        <div id="artist"></div>
+        <div id="progress"><div id="bar"><div id="fill"></div></div>
+          <div id="times"><span id="pos"></span><span id="dur"></span></div></div>
+        <div id="controls">
+          <button id="prev" aria-label="Previous song"><svg viewBox="0 0 48 48"><path d="M12 10v28M38 10L16 24l22 14z"/></svg></button>
+          <button id="play" aria-label="Play or pause"><svg viewBox="0 0 48 48" id="playicon"></svg></button>
+          <button id="next" aria-label="Next song"><svg viewBox="0 0 48 48"><path d="M36 10v28M10 10l22 14-22 14z"/></svg></button>
+        </div>
+        <div id="volume">
+          <button id="voldown" aria-label="Quieter">−</button>
+          <div id="volbar"><div id="volfill"></div></div>
+          <button id="volup" aria-label="Louder">+</button>
+        </div>
+      </div>
+      <div id="howto">
+        <div class="big">Play music on the kitchen speaker</div>
+        <ol>
+          <li>Open <b>Spotify</b> on your phone (same Wi-Fi as us)</li>
+          <li>Tap the <b>speaker icon</b> at the bottom of the song</li>
+          <li>Choose <b id="spname">Kitchen</b></li>
+        </ol>
+        <div id="nospeaker" hidden>The speaker is still starting up…</div>
+      </div>
+    </section>
+    <div id="rotbtn"></div>
+  </div>
+  <script src="party.js"></script>
+</body>
+</html>

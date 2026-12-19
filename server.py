@@ -158,6 +158,36 @@ def list_photos():
     return names
 
 
+# ---- Party screen: shown instead of the normal one between party.start and party.end ----
+def party_on():
+    party = CONFIG.get("party") or {}
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(party.get("timezone", "America/Denver"))
+        now = dt.datetime.now(tz)
+        start = dt.datetime.fromisoformat(party["start"]).replace(tzinfo=tz)
+        end = dt.datetime.fromisoformat(party["end"]).replace(tzinfo=tz)
+        return start <= now < end
+    except Exception:
+        return False
+
+
+# ---- Spotify speaker: pass the page's requests to go-librespot on this Pi ----
+SPOTIFY = "http://localhost:3678"
+SPOTIFY_POSTS = {"/player/playpause", "/player/next", "/player/prev", "/player/volume"}
+
+
+def spotify(method, path, body=None):
+    req = urllib.request.Request(SPOTIFY + path, data=body, method=method,
+                                 headers={"Content-Type": "application/json"} if body else {})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            data = r.read()
+            return r.status, (json.loads(data) if data else None)
+    except Exception:
+        return 503, None
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(HERE / "static"), **kwargs)
@@ -173,9 +203,17 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        if path in ("/", "/index.html") and party_on():
+            self.path = "/party.html"
+            return super().do_GET()
+        if path == "/api/mode":
+            return self.send_json({"mode": "party" if party_on() else "normal"})
+        if path == "/api/spotify/status":
+            code, data = spotify("GET", "/status")
+            return self.send_json({"speaker": code != 503, "status": data})
         if path == "/api/config":
             keys = ("latitude", "longitude", "units", "place_name",
-                    "photo_seconds", "night_start", "night_end", "clocks", "rotate")
+                    "photo_seconds", "night_start", "night_end", "clocks", "rotate", "spotify_name")
             return self.send_json({**{k: CONFIG.get(k) for k in keys}, "problem": CONFIG_PROBLEM})
         if path == "/api/version":
             prob = STATE_DIR / "update-problem.txt"
@@ -206,6 +244,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path.startswith("/api/spotify/") and path[len("/api/spotify"):] in SPOTIFY_POSTS:
+            length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(length) if length else None
+            code, _ = spotify("POST", path[len("/api/spotify"):], body)
+            return self.send_json({"ok": code < 300})
         if path in ("/api/icloud/code", "/api/icloud/signin") and _fav:
             length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(length) or b"{}")

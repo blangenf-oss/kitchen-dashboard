@@ -66,6 +66,38 @@ if [ -n "$CHANGED" ]; then
   systemctl start --no-block kitchen-update.timer
 fi
 
+# Spotify speaker ("spotify_speaker": true in settings): install go-librespot once,
+# and run it as a service. Turned off again when the setting goes away.
+SPOT=$(cd "$APP" && python3 -c 'import settings; print("yes" if settings.load_config()[0].get("spotify_speaker") else "no")' 2>/dev/null)
+if [ "$SPOT" = yes ]; then
+  if [ ! -x /opt/go-librespot/go-librespot ]; then
+    mkdir -p /opt/go-librespot
+    curl -sfL -m 300 https://github.com/devgianlu/go-librespot/releases/latest/download/go-librespot_linux_arm64.tar.gz \
+      | tar -xz -C /opt/go-librespot go-librespot || rm -f /opt/go-librespot/go-librespot
+  fi
+  UID_K=$(id -u $U)
+  loginctl enable-linger $U 2>/dev/null
+  CHANGED=
+  unit /etc/systemd/system/kitchen-spotify.service "[Unit]
+Description=Kitchen Spotify speaker
+Wants=network-online.target
+After=network-online.target
+[Service]
+User=$U
+Environment=XDG_RUNTIME_DIR=/run/user/$UID_K
+Environment=HOME=$HOME_DIR
+ExecStart=/bin/bash $APP/spotify.sh
+Restart=always
+RestartSec=10
+[Install]
+WantedBy=multi-user.target"
+  [ -n "$CHANGED" ] && systemctl daemon-reload
+  systemctl enable kitchen-spotify.service >/dev/null 2>&1
+  systemctl start --no-block kitchen-spotify.service   # already running: music carries on
+elif [ -f /etc/systemd/system/kitchen-spotify.service ]; then
+  systemctl disable --now kitchen-spotify.service >/dev/null 2>&1
+fi
+
 # Health report on the SD card 3 minutes after start (once per boot).
 systemd-run --on-active=180 --unit=kitchen-status --collect bash "$APP/status.sh" >/dev/null 2>&1 || true
 exit 0
