@@ -26,14 +26,20 @@ pick_speaker() {
 pick_speaker
 ( while sleep 20; do pick_speaker; done ) &
 
-# Use the Pi's own network-name service if it is running, else go-librespot's built-in one.
+# Settings that work can differ between Pis, so if the speaker keeps stopping right after it
+# starts, try the next combination: network-name service (avahi or built-in) x sound (pulse or alsa).
+TRY=$(cat "$CONF/try" 2>/dev/null || echo 0)
 MDNS=builtin
 systemctl is-active --quiet avahi-daemon && MDNS=avahi
+[ $((TRY % 2)) -eq 1 ] && MDNS=$([ "$MDNS" = avahi ] && echo builtin || echo avahi)
+SOUND=pulseaudio
+[ $(((TRY / 2) % 2)) -eq 1 ] && SOUND=alsa
+echo "Spotify speaker: try $TRY with $MDNS network names and $SOUND sound"
 
 cat > "$CONF/config.yml" <<YML
 device_name: "$NAME"
 device_type: speaker
-audio_backend: pulseaudio
+audio_backend: $SOUND
 zeroconf_enabled: true
 zeroconf_backend: $MDNS
 credentials:
@@ -45,4 +51,8 @@ server:
   address: localhost
   port: 3678
 YML
-exec "$BIN" -config_dir "$CONF"
+START=$(date +%s)
+"$BIN" -config_dir "$CONF" 2>&1
+CODE=$?
+if [ $(( $(date +%s) - START )) -lt 60 ]; then echo $((TRY + 1)) > "$CONF/try"; else echo "$TRY" > "$CONF/try"; fi
+exit $CODE
