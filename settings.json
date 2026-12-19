@@ -27,6 +27,7 @@
 
   "spotify_speaker": true,
   "spotify_name": "Kitchen",
+  "bluetooth_speaker": "Bose",
   "party": { "start": "2026-12-19T00:00", "end": "2026-12-20T03:00", "timezone": "America/Denver" },
 
   "night_start": "00:00",
