@@ -28,7 +28,11 @@ T="timeout 10"
   echo "--- version";        cat /boot/firmware/kitchen-dashboard/VERSION 2>/dev/null || echo "from SD card"
   echo "--- auto update";    tail -n 5 /boot/firmware/kitchen-update-log.txt 2>/dev/null
   echo "--- wifi seen";      $T nmcli -f IN-USE,SSID,CHAN,SIGNAL,SECURITY device wifi list 2>&1 | head -8
-  echo "--- wifi log";       journalctl -b -u NetworkManager --no-pager -n 30 2>&1
+  echo "--- start options";  cat /proc/cmdline
+  echo "--- wifi retries";   for C in $(nmcli -t -f NAME,TYPE connection show | awk -F: '$2=="802-11-wireless"{print $1}'); do echo "$C retries=$(nmcli -g connection.autoconnect-retries connection show "$C")"; done
+  echo "--- wifi join log";  journalctl -b -u wpa_supplicant --no-pager 2>&1 | grep -viE 'CTRL-EVENT-SCAN|BSS' | tail -25
+  journalctl -b -u NetworkManager --no-pager 2>&1 | grep -iE 'activation|reason|failed|SAE|secrets|blocked' | tail -25
+  echo "--- wifi log";       journalctl -b -u NetworkManager --no-pager -n 15 2>&1
   echo "--- mdns";           systemctl is-active avahi-daemon 2>&1
 } > "$TMP" 2>&1
 mv -f "$TMP" "$OUT"

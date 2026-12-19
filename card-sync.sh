@@ -31,6 +31,12 @@ if [ -f "$CMD" ] && ! grep -q "brcmfmac.feature_disable=$FD" "$CMD"; then
   sed -i -E '1 s/ ?brcmfmac\.(feature_disable|roamoff)=[^ ]*//g; 1 s/$/ brcmfmac.roamoff=1 brcmfmac.feature_disable='"$FD"'/' "$CMD"
   note "Wi-Fi fix set in cmdline.txt (feature_disable=$FD, kernel $KV); active from the next start."
 fi
+# NetworkManager gives up on a network after 4 failed tries and then waits; with on-and-off
+# joins that leaves the Pi offline for long stretches. Keep trying forever (0 = forever).
+for C in $(nmcli -t -f NAME,TYPE connection show 2>/dev/null | awk -F: '$2=="802-11-wireless"{print $1}'); do
+  [ "$(nmcli -g connection.autoconnect-retries connection show "$C" 2>/dev/null)" = "0" ] || \
+    { nmcli connection modify "$C" connection.autoconnect-retries 0 >/dev/null 2>&1 && note "Wi-Fi '$C' set to keep retrying."; }
+done
 # Remove the extra Wi-Fi entries added on 2026-12-19; they competed with the working one.
 for C in kitchen-wpa2 kitchen-wifi; do nmcli connection delete "$C" >/dev/null 2>&1 && note "Removed extra Wi-Fi entry $C."; done
 

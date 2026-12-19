@@ -50,7 +50,7 @@ server:
   port: 3678
 YML
 START=$(date +%s)
-"$BIN" -config_dir "$CONF" 2>&1
+"$BIN" --config_dir "$CONF" 2>&1
 CODE=$?
 if [ $(( $(date +%s) - START )) -lt 60 ]; then echo $((TRY + 1)) > "$CONF/try"; else echo "$TRY" > "$CONF/try"; fi
 exit $CODE
