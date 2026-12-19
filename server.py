@@ -209,9 +209,6 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        if path in ("/", "/index.html") and party_on():
-            self.path = "/party.html"
-            return super().do_GET()
         if path == "/api/mode":
             return self.send_json({"mode": "party" if party_on() else "normal"})
         if path == "/api/spotify/status":

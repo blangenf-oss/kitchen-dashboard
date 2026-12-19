@@ -364,6 +364,7 @@ $("applebox").addEventListener("click", async (e) => {
     $("root").appendChild(b);
   }
   initRotation();
+  checkParty(); setInterval(checkParty, 60000);
   tickClock(); setInterval(tickClock, 1000);
   loadWeather(); setInterval(loadWeather, 15 * 60000);
   loadEvents(); setInterval(loadEvents, 5 * 60000);
@@ -395,4 +396,9 @@ async function checkVersion() {
     if (v.update_problem && !b) { b = document.createElement("div"); b.id = "updprob"; $("root").appendChild(b); }
     if (b) { b.textContent = v.update_problem ? "⚠ " + v.update_problem : ""; b.hidden = !v.update_problem; }
   } catch (e) {}
+}
+
+// ---- Party look: during settings "party" the clock and weather give way to "Merry Christmas" ----
+async function checkParty() {
+  try { const m = await getJSON("/api/mode"); document.body.classList.toggle("xmas", m.mode === "party"); } catch (e) {}
 }
