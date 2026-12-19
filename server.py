@@ -216,7 +216,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({"mode": "party" if party_on() else "normal"})
         if path == "/api/spotify/status":
             code, data = spotify("GET", "/status")
-            pair = spotify("GET", "/auth/code")[1] if code == 204 else None
+            pair = spotify("GET", "/auth/code")[1] if code != 503 else None
             return self.send_json({"speaker": code != 503, "status": data, "pair": pair})
         if path == "/api/config":
             keys = ("latitude", "longitude", "units", "place_name",

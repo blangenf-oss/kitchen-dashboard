@@ -23,14 +23,22 @@ function applyRotation() {
   root.style.setProperty("--vmin", Math.min(w, h) / 100 + "px");
   sizeSnow();
 }
-function initRotation() {
+// Choose the turn. In "auto", decide from the window's shape every time it changes: the
+// browser can open small (taller than wide) and only then go full screen, and a choice made
+// at that first moment would leave the page sideways.
+function pickRotation() {
   const saved = localStorage.getItem("rotation");
   const setting = cfg.rotate ?? "auto";
-  if (saved !== null) rotation = Number(saved);
-  else if (setting === "auto") rotation = innerWidth > innerHeight ? 90 : 0;
-  else rotation = Number(setting);
+  if (saved !== null) return Number(saved);
+  if (setting === "auto") return innerWidth > innerHeight ? 90 : 0;  // screen hangs tall
+  return Number(setting);
+}
+function initRotation() {
+  rotation = pickRotation();
   applyRotation();
-  addEventListener("resize", applyRotation);
+  const recheck = () => { const r = pickRotation(); if (r !== rotation) rotation = r; applyRotation(); };
+  addEventListener("resize", recheck);
+  setInterval(() => { if (pickRotation() !== rotation) recheck(); }, 5000);
 }
 let rotTaps = [];
 $("rotbtn").addEventListener("pointerdown", () => {
