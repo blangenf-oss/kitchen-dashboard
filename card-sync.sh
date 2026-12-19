@@ -5,6 +5,20 @@
 CARD=/boot/firmware/kitchen-dashboard
 # Make sure Wi-Fi is switched on.
 rfkill unblock wifi 2>/dev/null; command -v nmcli >/dev/null && nmcli radio wifi on 2>/dev/null
+# Remote login (SSH, home network only). Put ssh.txt on the card with the new password for
+# user "kitchen" on line 1: it sets the password, turns SSH on, and deletes the file.
+SSHF=/boot/firmware/ssh.txt
+if [ -f "$SSHF" ]; then
+  PW=$(sed -n 1p "$SSHF" | sed 's/^\xEF\xBB\xBF//' | tr -d '\r')
+  if [ -n "$PW" ] && ! echo "$PW" | grep -q XXX; then
+    echo "$U:$PW" | chpasswd && rm -f "$SSHF"
+    mkdir -p /etc/ssh/sshd_config.d
+    printf 'PasswordAuthentication yes\nPermitRootLogin no\n' > /etc/ssh/sshd_config.d/kitchen.conf
+    systemctl enable ssh >/dev/null 2>&1; systemctl restart ssh
+    echo "$(date '+%Y-%m-%d %H:%M') SSH turned on for user $U ($(hostname))." >> /boot/firmware/kitchen-wifi-log.txt
+  fi
+fi
+
 # The router offers WPA2+WPA3; this Pi's Wi-Fi fails to join with WPA3 ("association took
 # too long"). Make a copy of each saved Wi-Fi network that uses WPA2 only, same name and password.
 if command -v nmcli >/dev/null && ! nmcli -t -f NAME connection show | grep -qx kitchen-wpa2; then
